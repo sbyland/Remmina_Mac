@@ -570,6 +570,11 @@ static JsonNode *remmina_info_stats_get_gtk_backend(void)
 		bkend = "X11";
 	}   else
 #endif
+#if defined(GDK_WINDOWING_QUARTZ) && !defined(GDK_WINDOWING_X11)
+	if (disp) {
+		bkend = "Quartz";
+	}   else
+#endif
 	bkend = "n/a";
 
 	r = json_node_alloc();

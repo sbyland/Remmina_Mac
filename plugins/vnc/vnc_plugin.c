@@ -1579,7 +1579,9 @@ static gboolean remmina_plugin_vnc_on_scroll(GtkWidget *widget, GdkEventScroll *
 	return TRUE;
 }
 
-static void remmina_plugin_vnc_release_key(RemminaProtocolWidget *gp, guint16 keycode)
+/* Pass a negative keycode to release every pressed key. 0 cannot be used for
+ * that: on macOS it is the keycode of the "A" key. */
+static void remmina_plugin_vnc_release_key(RemminaProtocolWidget *gp, gint keycode)
 {
 	TRACE_CALL(__func__);
 	RemminaPluginVncData *gpdata = GET_PLUGIN_DATA(gp);
@@ -1589,7 +1591,7 @@ static void remmina_plugin_vnc_release_key(RemminaProtocolWidget *gp, guint16 ke
 	if (!gpdata)
 		return;
 
-	if (keycode == 0) {
+	if (keycode < 0) {
 		/* Send all release key events for previously pressed keys */
 		for (i = 0; i < gpdata->pressed_keys->len; i++) {
 			k = g_ptr_array_index(gpdata->pressed_keys, i);
@@ -1917,7 +1919,7 @@ static void remmina_plugin_vnc_call_feature(RemminaProtocolWidget *gp, const Rem
 				  remmina_plugin_service->file_get_int(remminafile, "disableserverinput", FALSE) ? 1 : 0);
 		break;
 	case REMMINA_PLUGIN_VNC_FEATURE_UNFOCUS:
-		remmina_plugin_vnc_release_key(gp, 0);
+		remmina_plugin_vnc_release_key(gp, -1);
 		break;
 	case REMMINA_PLUGIN_VNC_FEATURE_SCALE:
 		remmina_plugin_vnc_update_scale(gp, remmina_plugin_service->file_get_int(remminafile, "scale", FALSE));

@@ -19,6 +19,30 @@
 
 #define GETTEXT_PACKAGE		remmina
 
+#cmakedefine WITH_MACOS_BUNDLE
+
+#ifdef WITH_MACOS_BUNDLE
+/* Where GTK and the other libraries are installed */
+#define REMMINA_DEPS_PREFIX	"${REMMINA_DEPS_PREFIX}"
+
+/* Remmina.app can live anywhere, so remmina_macos_bundle_init() works out these
+ * directories at startup and publishes them through the environment, where the
+ * separately linked plugins can read them too. */
+#include <stdlib.h>
+static inline char *remmina_bundle_dir(const char *name, const char *fallback)
+{
+	char *dir = getenv(name);
+
+	return dir ? dir : (char *)fallback;
+}
+#define REMMINA_RUNTIME_DATADIR	remmina_bundle_dir("REMMINA_RUNTIME_DATADIR", "${REMMINA_RUNTIME_DATADIR}")
+#define REMMINA_RUNTIME_LOCALEDIR	remmina_bundle_dir("REMMINA_RUNTIME_LOCALEDIR", "${REMMINA_RUNTIME_LOCALEDIR}")
+#define REMMINA_RUNTIME_PLUGINDIR	remmina_bundle_dir("REMMINA_RUNTIME_PLUGINDIR", "${REMMINA_RUNTIME_PLUGINDIR}")
+#define REMMINA_RUNTIME_UIDIR	remmina_bundle_dir("REMMINA_RUNTIME_UIDIR", "${REMMINA_RUNTIME_UIDIR}")
+#define REMMINA_RUNTIME_THEMEDIR	remmina_bundle_dir("REMMINA_RUNTIME_THEMEDIR", "${REMMINA_RUNTIME_THEMEDIR}")
+#define REMMINA_RUNTIME_EXTERNAL_TOOLS_DIR	remmina_bundle_dir("REMMINA_RUNTIME_EXTERNAL_TOOLS_DIR", "${REMMINA_RUNTIME_EXTERNAL_TOOLS_DIR}")
+#define REMMINA_RUNTIME_TERM_CS_DIR	remmina_bundle_dir("REMMINA_RUNTIME_TERM_CS_DIR", "${REMMINA_TERM_CS_DIR}")
+#else
 #define REMMINA_RUNTIME_DATADIR			"${REMMINA_RUNTIME_DATADIR}"
 #define REMMINA_RUNTIME_LOCALEDIR		"${REMMINA_RUNTIME_LOCALEDIR}"
 #define REMMINA_RUNTIME_PLUGINDIR		"${REMMINA_RUNTIME_PLUGINDIR}"
@@ -26,5 +50,6 @@
 #define REMMINA_RUNTIME_THEMEDIR		"${REMMINA_RUNTIME_THEMEDIR}"
 #define REMMINA_RUNTIME_EXTERNAL_TOOLS_DIR	"${REMMINA_RUNTIME_EXTERNAL_TOOLS_DIR}"
 #define REMMINA_RUNTIME_TERM_CS_DIR		"${REMMINA_TERM_CS_DIR}"
+#endif
 
 #endif

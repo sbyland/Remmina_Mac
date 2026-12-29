@@ -49,6 +49,26 @@
 #endif
 #include <freerdp/locale/keyboard.h>
 
+/* GdkEventKey.hardware_keycode is whatever the windowing system delivers: XKB
+ * keycodes on X11 and Wayland builds with X11 enabled, evdev otherwise, and
+ * Apple virtual keycodes on the native macOS (Quartz) backend. */
+#if defined(GDK_WINDOWING_X11)
+#define REMMINA_RDP_KEYCODE_TYPE        WINPR_KEYCODE_TYPE_XKB
+#elif defined(GDK_WINDOWING_QUARTZ)
+#define REMMINA_RDP_KEYCODE_TYPE        WINPR_KEYCODE_TYPE_APPLE
+#else
+#define REMMINA_RDP_KEYCODE_TYPE        WINPR_KEYCODE_TYPE_EVDEV
+#endif
+
+#if defined(GDK_WINDOWING_QUARTZ) && !defined(GDK_WINDOWING_X11)
+#define REMMINA_RDP_KEYCODE_SPACE       0x31    /* kVK_Space */
+/* GDK Quartz reports Command as MOD2 */
+#define REMMINA_RDP_SHORTCUT_MASK       (GDK_MOD1_MASK | GDK_MOD2_MASK | GDK_CONTROL_MASK | GDK_SUPER_MASK | GDK_META_MASK)
+#else
+#define REMMINA_RDP_KEYCODE_SPACE       0x41
+#define REMMINA_RDP_SHORTCUT_MASK       (GDK_MOD1_MASK | GDK_CONTROL_MASK | GDK_SUPER_MASK)
+#endif
+
 gboolean remmina_rdp_event_on_map(RemminaProtocolWidget *gp)
 {
 	TRACE_CALL(__func__);
@@ -882,11 +902,7 @@ static gboolean remmina_rdp_event_on_key(GtkWidget *widget, GdkEventKey *event, 
 			if (keyboard_type == 0){
 				keyboard_type = WINPR_KBD_TYPE_IBM_ENHANCED;
 			}
-#ifdef GDK_WINDOWING_X11
-			DWORD vc = GetVirtualKeyCodeFromKeycode(hardware_keycode, WINPR_KEYCODE_TYPE_XKB);
-#else
-			DWORD vc = GetVirtualKeyCodeFromKeycode(hardware_keycode, WINPR_KEYCODE_TYPE_EVDEV);
-#endif
+			DWORD vc = GetVirtualKeyCodeFromKeycode(hardware_keycode, REMMINA_RDP_KEYCODE_TYPE);
 			const DWORD sc = GetVirtualScanCodeFromVirtualKeyCode(vc, keyboard_type); 
 			DWORD scancode = freerdp_keyboard_remap_key(rfi->remap_table, sc);
 #else
@@ -911,9 +927,9 @@ static gboolean remmina_rdp_event_on_key(GtkWidget *widget, GdkEventKey *event, 
 			 * - The rest as Unicode char
 			 */
 			if (event->keyval >= 0xfe00 ||                                                  // Arrows, Shift, Alt, Fn, num keypad…
-			    event->hardware_keycode == 0x41 ||                                          // Spacebar
+			    event->hardware_keycode == REMMINA_RDP_KEYCODE_SPACE ||                                     // Spacebar
 			    unicode_keyval == 0 ||                                                      // Impossible to translate
-			    (event->state & (GDK_MOD1_MASK | GDK_CONTROL_MASK | GDK_SUPER_MASK)) != 0   // A modifier not recognized by gdk_keyval_to_unicode()
+			    (event->state & REMMINA_RDP_SHORTCUT_MASK) != 0   // A modifier not recognized by gdk_keyval_to_unicode()
 			    ) {
 #if FREERDP_CHECK_VERSION(3, 11, 0)
 
@@ -921,11 +937,7 @@ static gboolean remmina_rdp_event_on_key(GtkWidget *widget, GdkEventKey *event, 
 				if (keyboard_type == 0){
 					keyboard_type = WINPR_KBD_TYPE_IBM_ENHANCED;
 				}
-#ifdef GDK_WINDOWING_X11
-				DWORD vc = GetVirtualKeyCodeFromKeycode(hardware_keycode, WINPR_KEYCODE_TYPE_XKB);
-#else
-				DWORD vc = GetVirtualKeyCodeFromKeycode(hardware_keycode, WINPR_KEYCODE_TYPE_EVDEV);
-#endif
+			DWORD vc = GetVirtualKeyCodeFromKeycode(hardware_keycode, REMMINA_RDP_KEYCODE_TYPE);
 				const DWORD sc = GetVirtualScanCodeFromVirtualKeyCode(vc, keyboard_type); 
 				DWORD scancode = freerdp_keyboard_remap_key(rfi->remap_table, sc);
 #else

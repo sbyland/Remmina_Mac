@@ -23,3 +23,7 @@ generated
 CMakeSettings.json
 .vs
 .vscode
+
+# macOS build
+/build-macos/
+/dist/

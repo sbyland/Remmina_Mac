@@ -144,6 +144,9 @@ set(RESOURCE_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_spinner.glade
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_string_list.glade
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_unlock.glade)
+if(WITH_MACOS_BUNDLE)
+  list(APPEND REMMINA_SRCS "remmina_macos.c" "remmina_macos.h")
+endif()
 message(DEBUG "Source list set to: " ${REMMINA_SRCS})
 
 compile_gresources(
