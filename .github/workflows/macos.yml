@@ -15,6 +15,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: packaging/macos/build.sh
+      - name: Open the app and check that it keeps running
+        run: |
+          open --stdout "$PWD/app.log" --stderr "$PWD/app.log" dist/Remmina.app
+          sleep 20
+          screencapture -x window.png || true
+          cat app.log
+          pgrep -lf Remmina.app/Contents/MacOS/Remmina || { cat ~/Library/Logs/DiagnosticReports/Remmina* 2>/dev/null | head -150; exit 1; }
+          pkill -f Remmina.app/Contents/MacOS/Remmina
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window
+          path: |
+            window.png
+            app.log
       - run: ditto -c -k --keepParent dist/Remmina.app Remmina-macos27-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
