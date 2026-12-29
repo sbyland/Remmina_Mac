@@ -55,7 +55,7 @@
 #ifdef GDK_WINDOWING_X11
 #include <cairo/cairo-xlib.h>
 #else
-#include <cairo/cairo.h>
+#include <cairo.h>
 #endif
 #include <ctype.h>
 #include <freerdp/addin.h>

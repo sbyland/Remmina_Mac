@@ -70,7 +70,7 @@ cmake -S "$SRC" -B "$BUILD" -G Ninja \
 	-DWITH_CUPS=OFF \
 	-DWITH_ICON_CACHE=OFF \
 	-DWITH_UPDATE_DESKTOP_DB=OFF
-cmake --build "$BUILD"
+cmake --build "$BUILD" -- -k 0
 cmake --install "$BUILD" >/dev/null
 
 echo "==> Assembling Remmina.app"
