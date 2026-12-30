@@ -10,7 +10,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: xcode-27
+    # macOS 26 is a fallback check: macOS 27 runners are often unavailable
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -69,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: window
+          name: window-${{ matrix.os }}
           path: |
             window.png
             app.log
@@ -80,5 +85,5 @@ jobs:
       - run: ditto -c -k --keepParent dist/Remmina.app Remmina-macos27-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Remmina-macos27-arm64
+          name: Remmina-${{ matrix.os }}-arm64
           path: Remmina-macos27-arm64.zip
