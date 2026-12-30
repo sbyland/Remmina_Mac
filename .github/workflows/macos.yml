@@ -23,6 +23,22 @@ jobs:
           cat app.log
           pgrep -lf Remmina.app/Contents/MacOS/Remmina || { cat ~/Library/Logs/DiagnosticReports/Remmina* 2>/dev/null | head -150; exit 1; }
           pkill -f Remmina.app/Contents/MacOS/Remmina
+      - name: Connect to a local RDP server with H.264
+        continue-on-error: true
+        run: |
+          ls "$(brew --prefix)/bin" | grep -i freerdp
+          "$(brew --prefix)/bin/freerdp-shadow-cli" /port:3399 -auth /sec:tls >server.log 2>&1 &
+          sleep 5
+          printf '%s\n' '[remmina]' 'name=ci' 'protocol=RDP' 'server=127.0.0.1:3399' 'username=ci' \
+            'colordepth=66' 'network=none' 'security=tls' 'cert_ignore=1' >ci.remmina
+          G_MESSAGES_DEBUG=remmina WLOG_LEVEL=DEBUG dist/Remmina.app/Contents/MacOS/Remmina -c "$PWD/ci.remmina" >client.log 2>&1 &
+          sleep 12
+          osascript -e 'tell application "System Events" to keystroke "x"' -e 'tell application "System Events" to key code 36' || true
+          sleep 12
+          screencapture -x rdp.png || true
+          echo "--- server"; tail -40 server.log
+          echo "--- client"; grep -aiE "h264|avc|connect|error" client.log | tail -60
+          pkill -x Remmina; pkill -f freerdp-shadow-cli || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -30,6 +46,9 @@ jobs:
           path: |
             window.png
             app.log
+            rdp.png
+            client.log
+            server.log
       - run: ditto -c -k --keepParent dist/Remmina.app Remmina-macos27-arm64.zip
       - uses: actions/upload-artifact@v4
         with:

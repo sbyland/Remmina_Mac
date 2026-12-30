@@ -36,6 +36,10 @@ PREFIX=$("$BREW" --prefix)
 OS_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
 export PATH="$PREFIX/bin:$PATH"
 
+if [ "$INSTALL" = 1 ] && pgrep -x Remmina >/dev/null; then
+	die "Remmina is still running, so the new version would not be used. Quit it first: pkill -x Remmina"
+fi
+
 if [ "$DEPS" = 1 ]; then
 	echo "==> Installing libraries with Homebrew"
 	"$BREW" install cmake ninja pkgconf gettext gtk+3 vte3 freerdp spice-gtk \
@@ -110,6 +114,7 @@ for l in libssh libvte; do
 	grep -q "/$l" <<<"$LINKED" || die "Remmina was built without $l, so SSH would not work"
 done
 echo "    SSH and SFTP ok"
+grep -m1 "Running with libfreerdp" <<<"$PLUGINS" || true
 
 if [ "$INSTALL" = 1 ]; then
 	rm -rf /Applications/Remmina.app

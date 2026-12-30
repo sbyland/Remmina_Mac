@@ -67,7 +67,7 @@
 #endif
 #include <freerdp/client/channels.h>
 #if FREERDP_VERSION_MAJOR >= 3
-#include <freerdp/codecs.h>
+#include <freerdp/codec/h264.h>
 #endif
 #include <freerdp/client/cliprdr.h>
 #include <freerdp/client/cmdline.h>
@@ -756,20 +756,6 @@ static BOOL remmina_rdp_pre_connect(freerdp *instance)
 	return true;
 }
 
-static BOOL remmina_rdp_can_decode_h264(rdpContext *context)
-{
-	TRACE_CALL(__func__);
-	if (context->codecs->h264 != NULL)
-		return TRUE;
-#if FREERDP_CHECK_VERSION(3, 34, 0)
-	/* Newer FreeRDP versions leave codecs->h264 empty on purpose: the graphics
-	 * pipeline opens decoders of its own, so ask the library instead. */
-	return freerdp_codec_supported(context, FREERDP_CODEC_AVC420, FALSE);
-#else
-	return FALSE;
-#endif
-}
-
 static BOOL remmina_rdp_post_connect(freerdp *instance)
 {
 	TRACE_CALL(__func__);
@@ -819,11 +805,13 @@ static BOOL remmina_rdp_post_connect(freerdp *instance)
 		return FALSE;
 	}
 
-	if (freerdp_settings_get_bool(rfi->clientContext.context.settings, FreeRDP_GfxH264) && !remmina_rdp_can_decode_h264(instance->context)) {
+#if FREERDP_VERSION_MAJOR < 3
+	if (instance->context->codecs->h264 == NULL && freerdp_settings_get_bool(rfi->clientContext.context.settings, FreeRDP_GfxH264)) {
 		gdi_free(instance);
 		rfi->postconnect_error = REMMINA_POSTCONNECT_ERROR_NO_H264;
 		return FALSE;
 	}
+#endif
 
 	rdpUpdate *update = instance->context->update;
 	update->BeginPaint = rf_begin_paint;
@@ -3442,6 +3430,24 @@ static char *buildconfig_strstr(const char *bc, const char *option)
 	return p;
 }
 
+/* Whether libfreerdp can really decode H.264. The build configuration only says
+ * that support was compiled in, and rdpContext.codecs->h264 is left empty by
+ * newer FreeRDP versions, so open a decoder to find out. */
+static BOOL remmina_rdp_can_decode_h264(void)
+{
+	TRACE_CALL(__func__);
+	if (!buildconfig_strstr(freerdp_get_build_config(), "WITH_GFX_H264=ON"))
+		return FALSE;
+#if FREERDP_VERSION_MAJOR >= 3
+	H264_CONTEXT *h264 = h264_context_new(FALSE);
+
+	if (!h264)
+		return FALSE;
+	h264_context_free(h264);
+#endif
+	return TRUE;
+}
+
 G_MODULE_EXPORT gboolean remmina_plugin_entry(RemminaPluginService *service)
 {
 	int vermaj, vermin, verrev;
@@ -3477,7 +3483,7 @@ G_MODULE_EXPORT gboolean remmina_plugin_entry(RemminaPluginService *service)
 	if (!service->register_plugin((RemminaPlugin *)&remmina_rdps))
 		return FALSE;
 
-	if (buildconfig_strstr(freerdp_get_build_config(), "WITH_GFX_H264=ON")) {
+	if (remmina_rdp_can_decode_h264()) {
 		gfx_h264_available = TRUE;
 		REMMINA_PLUGIN_DEBUG("gfx_h264_available: %d", gfx_h264_available);
 	} else {
