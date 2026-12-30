@@ -1,7 +1,7 @@
 # Remmina for macOS 27
 
 A native (Quartz, no XQuartz) build of Remmina for Apple silicon Macs, with RDP,
-VNC, SPICE, SSH and SFTP.
+VNC, SPICE, SSH, SFTP, SCP and FTP (plain, FTPES and FTPS).
 
 ## Build
 
@@ -27,6 +27,28 @@ downloaded from there also needs the libraries (see the `brew install` line in
 
 Remmina follows the light or dark setting of macOS. To choose one yourself, use the
 menu button > Theme, or Preferences > Appearance.
+
+## File transfers
+
+| Protocol | What it is | Default port |
+|---|---|---|
+| SFTP | File transfer over SSH. The best choice when the server has it. | 22 |
+| SCP | For SSH servers without SFTP, such as routers and small NAS boxes. The server needs a normal shell with `ls`. | 22 |
+| FTPES | FTP that switches to TLS after connecting. Never falls back to plain FTP. | 21 |
+| FTPS | FTP with TLS from the first byte. | 990 |
+| FTP | Not encrypted: the password and files can be read on the network. | 21 |
+
+Drop files or folders on the list to upload them. The first time a server shows a
+certificate macOS cannot verify, Remmina asks; it asks again if that certificate changes.
+
+## Also in this build
+
+- **Wake up**: enter the MAC address under Behavior in a profile, then right-click the
+  connection. Works on your own network when the computer has Wake-on-LAN turned on.
+- **Server status**: menu button > Show server status. Tries each saved server's port
+  once a minute and shows a green or red dot. Off by default.
+- **Shortcuts** in the main window: Cmd+N new, Cmd+F search, Cmd+, preferences,
+  Cmd+W close, Cmd+Q quit.
 
 ## Differences from Linux
 

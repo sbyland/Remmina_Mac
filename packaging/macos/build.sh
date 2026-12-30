@@ -43,11 +43,12 @@ fi
 if [ "$DEPS" = 1 ]; then
 	echo "==> Installing libraries with Homebrew"
 	"$BREW" install cmake ninja pkgconf gettext gtk+3 vte3 freerdp spice-gtk \
-		spice-protocol libssh libvncserver json-glib libsodium libgcrypt \
+		spice-protocol curl libssh libvncserver json-glib libsodium libgcrypt \
 		openssl@4 pcre2 librsvg adwaita-icon-theme hicolor-icon-theme \
 		gsettings-desktop-schemas
 fi
 OPENSSL=$("$BREW" --prefix openssl@4)
+CURL=$("$BREW" --prefix curl)
 
 VERSION=$(sed -n 's/^ *VERSION \([0-9][0-9.]*\).*/\1/p' "$SRC/CMakeLists.txt" | head -1)
 [ -n "$VERSION" ] || die "cannot read the version from CMakeLists.txt"
@@ -55,13 +56,13 @@ REVISION=$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo macos)
 
 echo "==> Building Remmina $VERSION for macOS $OS_MAJOR"
 export MACOSX_DEPLOYMENT_TARGET="$OS_MAJOR.0"
-export PKG_CONFIG_PATH="$OPENSSL/lib/pkgconfig:$PREFIX/lib/pkgconfig:$PREFIX/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export PKG_CONFIG_PATH="$OPENSSL/lib/pkgconfig:$CURL/lib/pkgconfig:$PREFIX/lib/pkgconfig:$PREFIX/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 rm -rf "$BUILD"
 cmake -S "$SRC" -B "$BUILD" -G Ninja \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_INSTALL_PREFIX="$STAGE" \
 	-DCMAKE_INSTALL_LIBDIR=lib \
-	-DCMAKE_PREFIX_PATH="$PREFIX" \
+	-DCMAKE_PREFIX_PATH="$CURL;$PREFIX" \
 	-DREMMINA_DEPS_PREFIX="$PREFIX" \
 	-DOPENSSL_ROOT_DIR="$OPENSSL" \
 	-DREMMINA_GIT_REVISION="$REVISION" \
@@ -108,12 +109,13 @@ for p in RDP VNC SPICE; do
 $PLUGINS"
 	echo "    $p ok"
 done
-# SSH and SFTP are compiled into the executable rather than loaded as plugins
+# SSH, SFTP, SCP and FTP are compiled into the executable rather than loaded as plugins
 LINKED=$(otool -L "$APP/Contents/MacOS/Remmina")
-for l in libssh libvte; do
-	grep -q "/$l" <<<"$LINKED" || die "Remmina was built without $l, so SSH would not work"
+for l in libssh libvte libcurl; do
+	grep -q "/$l" <<<"$LINKED" || die "Remmina was built without $l, so SSH or FTP would not work"
 done
-echo "    SSH and SFTP ok"
+"$CURL/bin/curl" --version | grep -q ' ftps ' || die "this curl cannot do FTP over TLS"
+echo "    SSH, SFTP, SCP, FTP, FTPES and FTPS ok"
 grep -m1 "Running with libfreerdp" <<<"$PLUGINS" || true
 
 if [ "$INSTALL" = 1 ]; then

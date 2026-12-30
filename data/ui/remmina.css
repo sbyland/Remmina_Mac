@@ -168,3 +168,5 @@ searchbar > revealer > box { padding: 8px; }
 messagedialog .titlebar { min-height: 20px; background: @rm_window; border: none; }
 menu menuitem check:checked, menu menuitem radio:checked { background: none; border-color: transparent; color: @rm_link; }
 menu menuitem:hover check:checked, menu menuitem:hover radio:checked { color: @rm_accent_text; }
+#remmina-ftp-client { background-color: @rm_window; }
+#remmina-ftp-client button image + label { margin-left: 6px; }

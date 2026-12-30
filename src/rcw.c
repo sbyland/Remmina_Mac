@@ -2644,7 +2644,7 @@ rcw_create_toolbar(RemminaConnectionWindow *cnnwin, gint mode, gboolean is_float
 		gtk_widget_set_sensitive(GTK_WIDGET(toolitem), FALSE);
 	else {
 		const gchar *protocol = remmina_file_get_string(cnnobj->remmina_file, "protocol");
-		if (g_strcmp0(protocol, "SFTP") == 0 || g_strcmp0(protocol, "SSH") == 0)
+		if (remmina_public_is_file_transfer(protocol) || g_strcmp0(protocol, "SSH") == 0)
 			gtk_widget_set_sensitive(GTK_WIDGET(toolitem), FALSE);
 	}
 
@@ -2816,7 +2816,7 @@ static void rco_update_toolbar(RemminaConnectionObject *cnnobj)
 	gtk_toggle_tool_button_set_active(GTK_TOGGLE_TOOL_BUTTON(toolitem),
 					  remmina_file_get_int(cnnobj->remmina_file, "keyboard_grab", FALSE));
 	const gchar *protocol = remmina_file_get_string(cnnobj->remmina_file, "protocol");
-	if (g_strcmp0(protocol, "SFTP") == 0 || g_strcmp0(protocol, "SSH") == 0) {
+	if (remmina_public_is_file_transfer(protocol) || g_strcmp0(protocol, "SSH") == 0) {
 		gtk_widget_set_sensitive(GTK_WIDGET(toolitem), FALSE);
 		gtk_toggle_tool_button_set_active(GTK_TOGGLE_TOOL_BUTTON(toolitem), FALSE);
 		remmina_file_set_int(cnnobj->remmina_file, "keyboard_grab", FALSE);

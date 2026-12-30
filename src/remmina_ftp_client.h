@@ -63,6 +63,8 @@ typedef struct _RemminaFTPClientClass {
 	void (*new_task)(RemminaFTPClient *client);
 	void (*cancel_task)(RemminaFTPClient *client);
 	void (*delete_file)(RemminaFTPClient *client);
+	void (*make_dir)(RemminaFTPClient *client);
+	void (*rename_file)(RemminaFTPClient *client);
 } RemminaFTPClientClass;
 
 GType remmina_ftp_client_get_type(void)
