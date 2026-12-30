@@ -12,7 +12,8 @@ You need [Homebrew](https://brew.sh) and Apple's Command Line Tools
 
 This installs the libraries, builds `dist/Remmina.app`, checks that every protocol
 loads, and copies the app to `/Applications` (replacing any existing Remmina.app).
-Leave out `--install` to only build it.
+Leave out `--install` to only build it, and add `--test` to run the
+[tests](../../tests/README.md) too. [CHANGELOG.md](../../CHANGELOG.md) lists what changed.
 
 The app uses Homebrew's libraries, so it only runs on a Mac that has them. If it
 stops opening after a `brew upgrade`, run the script again.

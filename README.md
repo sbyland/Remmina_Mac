@@ -10,9 +10,18 @@
 *Use other desktops remotely, from a tiny screen or large monitors.*
 
 
-* RDP, VNC, SPICE, X2Go, SSH, WWW (HTTP protocol) and EXEC network protocols are supported.
+* RDP, VNC, SPICE, X2Go, SSH, SFTP, SCP, FTP, FTPES, FTPS, WWW (HTTP protocol) and EXEC network protocols are supported.
 * Written in GTK, with a port to Qt underway.
 * Released as "remmina" (the main program) and "remmina-plugins".
+
+### This fork: Remmina for macOS 27
+
+A native build for Apple silicon Macs, with more file transfer protocols, light and dark
+themes, Wake-on-LAN and server status. On branch `macos-27`:
+
+* [Build, install and use it](packaging/macos/README.md)
+* [What changed](CHANGELOG.md)
+* [Tests](tests/README.md)
 
 ### Installation
 

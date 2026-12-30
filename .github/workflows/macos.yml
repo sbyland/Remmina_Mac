@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: packaging/macos/build.sh
+      - run: packaging/macos/build.sh --test
       - name: Open the app and check that it keeps running
         run: |
           open --stdout "$PWD/app.log" --stderr "$PWD/app.log" dist/Remmina.app

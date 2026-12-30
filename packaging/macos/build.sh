@@ -2,6 +2,7 @@
 # Build Remmina.app for Apple silicon Macs (macOS 27) using Homebrew libraries.
 #   packaging/macos/build.sh             build dist/Remmina.app
 #   packaging/macos/build.sh --install   also copy it to /Applications
+#   --test                               also run the tests (see tests/README.md)
 #   --skip-deps                          do not run "brew install"
 set -euo pipefail
 
@@ -9,10 +10,12 @@ die() { echo "error: $*" >&2; exit 1; }
 
 INSTALL=0
 DEPS=1
+TEST=OFF
 for arg in "$@"; do
 	case "$arg" in
 	--install) INSTALL=1 ;;
 	--skip-deps) DEPS=0 ;;
+	--test) TEST=ON ;;
 	*) die "unknown option: $arg" ;;
 	esac
 done
@@ -67,6 +70,7 @@ cmake -S "$SRC" -B "$BUILD" -G Ninja \
 	-DOPENSSL_ROOT_DIR="$OPENSSL" \
 	-DREMMINA_GIT_REVISION="$REVISION" \
 	-DWITH_MACOS_BUNDLE=ON \
+	-DWITH_TESTS="$TEST" \
 	-DWITH_FREERDP3=ON \
 	-DHAVE_LIBAPPINDICATOR=OFF \
 	-DWITH_LIBSECRET=OFF \
@@ -77,6 +81,15 @@ cmake -S "$SRC" -B "$BUILD" -G Ninja \
 	-DWITH_UPDATE_DESKTOP_DB=OFF
 cmake --build "$BUILD" -- -k 0
 cmake --install "$BUILD" >/dev/null
+
+if [ "$TEST" = ON ]; then
+	echo "==> Running the tests"
+	python3 -m venv "$BUILD/venv"
+	"$BUILD/venv/bin/pip" -q install -r "$SRC/tests/requirements.txt"
+	# Called directly, so that missing packages count as a failure and not as skipped
+	"$BUILD/src/remmina-tests" units || die "the unit tests failed"
+	"$BUILD/venv/bin/python" "$SRC/tests/run_transfer_tests.py" "$BUILD/src/remmina-tests" || die "the transfer tests failed"
+fi
 
 echo "==> Assembling Remmina.app"
 rm -rf "$APP"
