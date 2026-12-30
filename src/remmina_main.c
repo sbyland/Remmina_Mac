@@ -47,6 +47,7 @@
 #include <gtk/gtk.h>
 
 #include "remmina.h"
+#include "remmina_appearance.h"
 #include "remmina_string_array.h"
 #include "remmina_public.h"
 #include "remmina_file.h"
@@ -103,7 +104,6 @@ static GActionEntry app_actions[] = {
 	{ "plugins",	 remmina_main_on_action_application_plugins,	 NULL, NULL, NULL },
 	{ "preferences", remmina_main_on_action_application_preferences, "i",  NULL, NULL },
 	{ "bug_report",  remmina_main_on_action_application_bug_report, NULL, NULL, NULL},
-	{ "dark",	 remmina_main_on_action_application_dark_theme,	 NULL, NULL, NULL },
 	{ "debug",	 remmina_main_on_action_help_debug,		 NULL, NULL, NULL },
 	{ "community",	 remmina_main_on_action_help_community,		 NULL, NULL, NULL },
 	{ "donations",	 remmina_main_on_action_help_donations,		 NULL, NULL, NULL },
@@ -1214,9 +1214,6 @@ static void remmina_main_on_accel_application_preferences(GSimpleAction *action,
 
 void remmina_main_reload_preferences(void)
 {
-	GtkSettings *settings;
-	settings = gtk_settings_get_default();
-	g_object_set(settings, "gtk-application-prefer-dark-theme", remmina_pref.dark_theme, NULL);
 	if (remminamain) {
 		if(remmina_pref.hide_searchbar){
 			gtk_toggle_button_set_active(remminamain->search_toggle, FALSE);
@@ -1479,22 +1476,6 @@ void remmina_main_on_action_application_plugins(GSimpleAction *action, GVariant 
 	TRACE_CALL(__func__);
 	remmina_plugin_manager_get_available_plugins();
 	remmina_plugin_manager_show(remminamain->window);
-}
-
-void remmina_main_on_action_application_dark_theme(GSimpleAction *action, GVariant *param, gpointer data)
-{
-	TRACE_CALL(__func__);
-	GtkSettings *settings;
-
-	settings = gtk_settings_get_default();
-
-	if (gtk_switch_get_active(remminamain->switch_dark_mode))
-		remmina_pref.dark_theme = 1;
-	else
-		remmina_pref.dark_theme = 0;
-	remmina_pref_save();
-
-	g_object_set(settings, "gtk-application-prefer-dark-theme", remmina_pref.dark_theme, NULL);
 }
 
 void remmina_main_on_action_help_homepage(GSimpleAction *action, GVariant *param, gpointer data)
@@ -1788,13 +1769,8 @@ static void remmina_main_init(void)
 	TRACE_CALL(__func__);
 	int i, qcp_idx, qcp_actidx;
 	char *name;
-	GtkSettings *settings;
 
 	REMMINA_DEBUG("Initializing the Remmina main window");
-	/* Switch to a dark theme if the user enabled it */
-	settings = gtk_settings_get_default();
-	g_object_set(settings, "gtk-application-prefer-dark-theme", remmina_pref.dark_theme, NULL);
-
 	REMMINA_DEBUG ("Initializing monitor");
 	remminamain->monitor = remmina_network_monitor_new();
 
@@ -1874,6 +1850,7 @@ void remmina_main_add_network_status(gchar* key, gchar* value)
 GtkWidget *remmina_main_new(void)
 {
 	TRACE_CALL(__func__);
+	GMenu *theme_menu;
 	GSimpleActionGroup *actions;
 	GtkAccelGroup *accel_group = NULL;
 
@@ -1934,6 +1911,13 @@ GtkWidget *remmina_main_new(void)
 	/* Non widget objects */
 	actions = g_simple_action_group_new();
 	g_action_map_add_action_entries(G_ACTION_MAP(actions), app_actions, G_N_ELEMENTS(app_actions), remminamain->window);
+	g_action_map_add_action(G_ACTION_MAP(actions), remmina_appearance_get_action());
+	theme_menu = g_menu_new();
+	g_menu_append(theme_menu, _("Match system"), "app.appearance(0)");
+	g_menu_append(theme_menu, _("Light"), "app.appearance(1)");
+	g_menu_append(theme_menu, _("Dark"), "app.appearance(2)");
+	gtk_menu_item_set_submenu(GTK_MENU_ITEM(RM_GET_OBJECT("menuitem_theme")), gtk_menu_new_from_model(G_MENU_MODEL(theme_menu)));
+	g_object_unref(theme_menu);
 	gtk_widget_insert_action_group(GTK_WIDGET(remminamain->window), "app", G_ACTION_GROUP(actions));
 	g_action_map_add_action_entries(G_ACTION_MAP(actions), main_actions, G_N_ELEMENTS(main_actions), remminamain->window);
 	gtk_widget_insert_action_group(GTK_WIDGET(remminamain->window), "main", G_ACTION_GROUP(actions));

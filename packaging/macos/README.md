@@ -23,6 +23,11 @@ downloaded from there also needs the libraries (see the `brew install` line in
 
     xattr -dr com.apple.quarantine /Applications/Remmina.app
 
+## Theme
+
+Remmina follows the light or dark setting of macOS. To choose one yourself, use the
+menu button > Theme, or Preferences > Appearance.
+
 ## Differences from Linux
 
 - Passwords are encrypted in Remmina's own files, not in the macOS Keychain.

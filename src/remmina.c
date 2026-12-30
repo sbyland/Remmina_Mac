@@ -68,6 +68,7 @@
 #include "remmina_ssh_plugin.h"
 #include "remmina_widget_pool.h"
 #include "remmina/remmina_trace_calls.h"
+#include "remmina_appearance.h"
 #ifdef WITH_MACOS_BUNDLE
 #include "remmina_macos.h"
 #endif
@@ -312,6 +313,7 @@ static void remmina_on_startup(GApplication *app)
 	gchar *icons_dir = g_build_filename(REMMINA_RUNTIME_DATADIR, "icons", NULL);
 	gtk_icon_theme_append_search_path(gtk_icon_theme_get_default(), icons_dir);
 	g_free(icons_dir);
+	remmina_appearance_init();
 	g_application_hold(app);
 	remmina_info_schedule();
 

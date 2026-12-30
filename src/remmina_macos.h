@@ -42,3 +42,12 @@
  * executable is not inside a bundle. Must be called before any GLib/GTK call.
  */
 void remmina_macos_bundle_init(void);
+
+/** Whether macOS itself is in dark mode, whatever theme Remmina uses. */
+int remmina_macos_system_is_dark(void);
+
+/** Set the look of native title bars and dialogs, or let them follow macOS. */
+void remmina_macos_set_appearance(int follow_system, int dark);
+
+/** Call back on the main thread whenever macOS switches between light and dark. */
+void remmina_macos_watch_appearance(void (*changed)(void));

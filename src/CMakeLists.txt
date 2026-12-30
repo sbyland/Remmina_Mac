@@ -143,7 +143,12 @@ set(RESOURCE_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_snap_info_dialog.glade
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_spinner.glade
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_string_list.glade
-    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_unlock.glade)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_unlock.glade
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina-light.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina-dark.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina-macos.css)
+list(APPEND REMMINA_SRCS "remmina_appearance.c" "remmina_appearance.h")
 if(WITH_MACOS_BUNDLE)
   list(APPEND REMMINA_SRCS "remmina_macos.c" "remmina_macos.h")
 endif()
@@ -205,6 +210,10 @@ endif()
 if(OPENSSL_FOUND)
   include_directories(SYSTEM ${OPENSSL_INCLUDE_DIR})
   target_link_libraries(remmina ${OPENSSL_LIBRARIES})
+endif()
+
+if(APPLE AND WITH_MACOS_BUNDLE)
+  target_link_libraries(remmina "-framework CoreFoundation" "-framework AppKit" objc)
 endif()
 
 option(WITH_VTE "Build with support for VTE" ON)

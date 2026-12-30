@@ -23,6 +23,16 @@ jobs:
           cat app.log
           pgrep -lf Remmina.app/Contents/MacOS/Remmina || { cat ~/Library/Logs/DiagnosticReports/Remmina* 2>/dev/null | head -150; exit 1; }
           pkill -f Remmina.app/Contents/MacOS/Remmina
+      - name: Follow macOS between light and dark
+        run: |
+          G_MESSAGES_DEBUG=remmina dist/Remmina.app/Contents/MacOS/Remmina >theme.log 2>&1 &
+          sleep 8
+          dark() { osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $1"; sleep 4; }
+          dark true; dark false; dark true; dark false
+          pgrep -x Remmina
+          pkill -x Remmina
+          grep -aE "theme|CRITICAL|Theme parsing" theme.log
+          grep -aq "Using the dark theme" theme.log
       - name: Connect to a local RDP server with H.264
         continue-on-error: true
         run: |

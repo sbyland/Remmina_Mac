@@ -41,6 +41,12 @@
 
 #include <limits.h>
 #include <mach-o/dyld.h>
+#ifdef __APPLE__
+#include <CoreFoundation/CoreFoundation.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
+#endif
+#include <glib.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -103,3 +109,78 @@ void remmina_macos_bundle_init(void)
 	prepend_path("XDG_DATA_DIRS", share, "/usr/share");
 	prepend_path("PATH", REMMINA_DEPS_PREFIX "/bin", "/usr/bin:/bin:/usr/sbin:/sbin");
 }
+
+#ifdef __APPLE__
+
+static void (*appearance_changed)(void);
+
+int remmina_macos_system_is_dark(void)
+{
+	char style[16] = "";
+	CFPropertyListRef value;
+
+	CFPreferencesAppSynchronize(kCFPreferencesAnyApplication);
+	value = CFPreferencesCopyAppValue(CFSTR("AppleInterfaceStyle"), kCFPreferencesAnyApplication);
+	if (value) {
+		if (CFGetTypeID(value) == CFStringGetTypeID())
+			CFStringGetCString(value, style, sizeof(style), kCFStringEncodingUTF8);
+		CFRelease(value);
+	}
+	return strcmp(style, "Dark") == 0;
+}
+
+void remmina_macos_set_appearance(int follow_system, int dark)
+{
+	/* [NSApp setAppearance:[NSAppearance appearanceNamed:name]] */
+	id app = ((id (*)(Class, SEL))objc_msgSend)(objc_getClass("NSApplication"),
+						    sel_registerName("sharedApplication"));
+	id appearance = NULL;
+
+	if (!follow_system)
+		appearance = ((id (*)(Class, SEL, CFStringRef))objc_msgSend)(
+			objc_getClass("NSAppearance"), sel_registerName("appearanceNamed:"),
+			dark ? CFSTR("NSAppearanceNameDarkAqua") : CFSTR("NSAppearanceNameAqua"));
+	((void (*)(id, SEL, id))objc_msgSend)(app, sel_registerName("setAppearance:"), appearance);
+}
+
+static gboolean on_appearance_settled(gpointer data)
+{
+	(void)data;
+	appearance_changed();
+	return G_SOURCE_REMOVE;
+}
+
+static void on_appearance_notification(CFNotificationCenterRef center, void *observer, CFNotificationName name,
+				       const void *object, CFDictionaryRef info)
+{
+	(void)center; (void)observer; (void)name; (void)object; (void)info;
+	/* The preference may be written just after the notification is sent */
+	g_timeout_add(200, on_appearance_settled, NULL);
+}
+
+void remmina_macos_watch_appearance(void (*changed)(void))
+{
+	appearance_changed = changed;
+	CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(), NULL, on_appearance_notification,
+					CFSTR("AppleInterfaceThemeChangedNotification"), NULL,
+					CFNotificationSuspensionBehaviorDeliverImmediately);
+}
+
+#else /* lets the bundle layout be tested on other systems */
+
+int remmina_macos_system_is_dark(void)
+{
+	return 0;
+}
+
+void remmina_macos_set_appearance(int follow_system, int dark)
+{
+	(void)follow_system; (void)dark;
+}
+
+void remmina_macos_watch_appearance(void (*changed)(void))
+{
+	(void)changed;
+}
+
+#endif

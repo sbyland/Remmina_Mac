@@ -828,20 +828,37 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                       </packing>
                     </child>
                     <child>
-                      <object class="GtkCheckButton" id="checkbutton_dark_theme">
-                        <property name="label" translatable="yes">Prefer dark theme</property>
+                      <object class="GtkLabel" id="label_appearance_color_scheme">
                         <property name="visible">True</property>
-                        <property name="can-focus">True</property>
-                        <property name="receives-default">False</property>
-                        <property name="tooltip-text" translatable="yes">If a GTK theme includes a dark variant, it will be used instead of the configured theme.</property>
+                        <property name="can-focus">False</property>
                         <property name="halign">start</property>
+                        <property name="margin-top">18</property>
                         <property name="margin-start">18</property>
-                        <property name="margin-end">18</property>
-                        <property name="draw-indicator">True</property>
+                        <property name="margin-end">6</property>
+                        <property name="label" translatable="yes">Theme</property>
                       </object>
                       <packing>
                         <property name="left-attach">0</property>
-                        <property name="top-attach">9</property>
+                        <property name="top-attach">-1</property>
+                      </packing>
+                    </child>
+                    <child>
+                      <object class="GtkComboBoxText" id="comboboxtext_appearance_color_scheme">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="margin-top">18</property>
+                        <property name="margin-start">6</property>
+                        <property name="margin-end">18</property>
+                        <items>
+                          <item translatable="yes">Match system</item>
+                          <item translatable="yes">Light</item>
+                          <item translatable="yes">Dark</item>
+                        </items>
+                      </object>
+                      <packing>
+                        <property name="left-attach">1</property>
+                        <property name="top-attach">-1</property>
+                        <property name="width">2</property>
                       </packing>
                     </child>
                     <child>
@@ -937,7 +954,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                         <property name="halign">start</property>
                         <property name="margin-start">18</property>
                         <property name="margin-end">6</property>
-                        <property name="margin-top">18</property>
                         <property name="label" translatable="yes">“Grab all keyboard events” status colour</property>
                       </object>
                       <packing>
@@ -953,7 +969,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 It changes the background colour of connection names in the Remmina connection toolbar (when in fullscreen).</property>
                         <property name="margin-start">6</property>
                         <property name="margin-end">18</property>
-                        <property name="margin-top">18</property>
                         <property name="width-chars">8</property>
                         <property name="placeholder-text">#00FF00</property>
                       </object>
@@ -971,7 +986,6 @@ It changes the background colour of connection names in the Remmina connection t
                         <property name="valign">center</property>
                         <property name="margin-start">6</property>
                         <property name="margin-end">6</property>
-                        <property name="margin-top">18</property>
                         <signal name="notify::active" handler="remmina_prefdiag_on_grab_color_activated" swapped="no"/>
                       </object>
                       <packing>
