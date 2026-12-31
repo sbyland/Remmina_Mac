@@ -26,7 +26,7 @@
 * On macOS, a server that hangs up can no longer end the whole app
 
 ### Known limits
-* Built and tested on Linux and compiled for arm64 macOS. The changes after the H.264 fix have not run on a Mac yet
+* Tested in detail on Linux. Built, installed and used on macOS 27, where the [checks by hand](tests/README.md#check-by-hand) have not all been recorded yet
 * Some FTP servers report links to folders as folders. A link to its own parent then copies folders repeatedly until "The folders are nested too deeply"
 * See also "Differences from Linux" in [packaging/macos/README.md](packaging/macos/README.md)
 

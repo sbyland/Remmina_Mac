@@ -64,8 +64,9 @@ There are no automated tests for the windows. After changing them, try:
 8. Shortcuts N, F, comma, W and Q with Cmd (Ctrl on Linux).
 9. The same windows in the light and the dark theme.
 
-Last done on 2026-12-30 on Linux, all as described, but Delete only as far as its question. Still to do on a Mac: all of them,
-above all dropping files from Finder, the Cmd shortcuts, Wake up, and the window
+Last done on 2026-12-30 on Linux, all as described, but Delete only as far as its question. The app
+was also built, installed and used on a Mac with macOS 27 that day, but this list was not
+gone through there. Worth a look on a Mac: dropping files from Finder, the Cmd shortcuts, Wake up, and the window
 controls in the upper left corner.
 
 Transfers were also checked by hand against vsftpd with `require_ssl_reuse=YES`. The
