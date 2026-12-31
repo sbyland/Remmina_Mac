@@ -66,6 +66,9 @@
 #define RDP2TCP_DVC_CHANNEL_NAME "rdp2tcp"
 #endif
 #include <freerdp/client/channels.h>
+#if FREERDP_VERSION_MAJOR >= 3
+#include <freerdp/codec/h264.h>
+#endif
 #include <freerdp/client/cliprdr.h>
 #include <freerdp/client/cmdline.h>
 #include <freerdp/constants.h>
@@ -802,11 +805,13 @@ static BOOL remmina_rdp_post_connect(freerdp *instance)
 		return FALSE;
 	}
 
+#if FREERDP_VERSION_MAJOR < 3
 	if (instance->context->codecs->h264 == NULL && freerdp_settings_get_bool(rfi->clientContext.context.settings, FreeRDP_GfxH264)) {
 		gdi_free(instance);
 		rfi->postconnect_error = REMMINA_POSTCONNECT_ERROR_NO_H264;
 		return FALSE;
 	}
+#endif
 
 	rdpUpdate *update = instance->context->update;
 	update->BeginPaint = rf_begin_paint;
@@ -3425,6 +3430,24 @@ static char *buildconfig_strstr(const char *bc, const char *option)
 	return p;
 }
 
+/* Whether libfreerdp can really decode H.264. The build configuration only says
+ * that support was compiled in, and rdpContext.codecs->h264 is left empty by
+ * newer FreeRDP versions, so open a decoder to find out. */
+static BOOL remmina_rdp_can_decode_h264(void)
+{
+	TRACE_CALL(__func__);
+	if (!buildconfig_strstr(freerdp_get_build_config(), "WITH_GFX_H264=ON"))
+		return FALSE;
+#if FREERDP_VERSION_MAJOR >= 3
+	H264_CONTEXT *h264 = h264_context_new(FALSE);
+
+	if (!h264)
+		return FALSE;
+	h264_context_free(h264);
+#endif
+	return TRUE;
+}
+
 G_MODULE_EXPORT gboolean remmina_plugin_entry(RemminaPluginService *service)
 {
 	int vermaj, vermin, verrev;
@@ -3460,7 +3483,7 @@ G_MODULE_EXPORT gboolean remmina_plugin_entry(RemminaPluginService *service)
 	if (!service->register_plugin((RemminaPlugin *)&remmina_rdps))
 		return FALSE;
 
-	if (buildconfig_strstr(freerdp_get_build_config(), "WITH_GFX_H264=ON")) {
+	if (remmina_rdp_can_decode_h264()) {
 		gfx_h264_available = TRUE;
 		REMMINA_PLUGIN_DEBUG("gfx_h264_available: %d", gfx_h264_available);
 	} else {
