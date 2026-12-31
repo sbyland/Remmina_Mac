@@ -46,6 +46,7 @@
 #endif
 #include <gio/gio.h>
 #include <glib/gi18n.h>
+#include <signal.h>
 #include <stdlib.h>
 
 #include "config.h"
@@ -68,6 +69,11 @@
 #include "remmina_ssh_plugin.h"
 #include "remmina_widget_pool.h"
 #include "remmina/remmina_trace_calls.h"
+#include "remmina_appearance.h"
+#include "remmina_transfer_plugin.h"
+#ifdef WITH_MACOS_BUNDLE
+#include "remmina_macos.h"
+#endif
 #include "remmina_info.h"
 
 #ifdef HAVE_ERRNO_H
@@ -297,6 +303,7 @@ static void remmina_on_startup(GApplication *app)
 
 	remmina_widget_pool_init();
 	remmina_sftp_plugin_register();
+	remmina_transfer_plugin_register();
 	remmina_ssh_plugin_register();
 	remmina_icon_init();
 	g_set_application_name("Remmina");
@@ -306,8 +313,10 @@ static void remmina_on_startup(GApplication *app)
 	* windows with .desktop file which has the same StartupWMClass */
 	gdk_set_program_class(REMMINA_APP_ID);
 
-	gtk_icon_theme_append_search_path(gtk_icon_theme_get_default(),
-					  REMMINA_RUNTIME_DATADIR G_DIR_SEPARATOR_S "icons");
+	gchar *icons_dir = g_build_filename(REMMINA_RUNTIME_DATADIR, "icons", NULL);
+	gtk_icon_theme_append_search_path(gtk_icon_theme_get_default(), icons_dir);
+	g_free(icons_dir);
+	remmina_appearance_init();
 	g_application_hold(app);
 	remmina_info_schedule();
 
@@ -377,6 +386,13 @@ int main(int argc, char *argv[])
 	GtkApplication *app;
 	const gchar *app_id;
 	int status;
+
+#ifdef WITH_MACOS_BUNDLE
+	remmina_macos_bundle_init();
+	/* macOS has no MSG_NOSIGNAL, so without this a server that hangs up can
+	 * end the whole app. Child processes get the default action back. */
+	signal(SIGPIPE, SIG_IGN);
+#endif
 
 	g_unsetenv("GDK_CORE_DEVICE_EVENTS");
 

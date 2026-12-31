@@ -123,6 +123,7 @@ struct _RemminaFileEditorPriv {
 	GtkWidget *		behavior_postcommand_entry;
 	GtkWidget *		behavior_lock_check;
 	GtkWidget *		behavior_disconnect;
+	GtkWidget *		behavior_wol_entry;
 
 	GtkWidget *		ssh_tunnel_enabled_check;
 	GtkWidget *		ssh_tunnel_loopback_check;
@@ -315,16 +316,13 @@ static void remmina_file_editor_create_notebook_container(RemminaFileEditor *gfe
 	gfe->priv->config_container = gtk_notebook_new();
 	gfe->priv->config_viewport = gtk_viewport_new(NULL, NULL);
 	gfe->priv->config_scrollable = gtk_scrolled_window_new(NULL, NULL);
-	gtk_container_set_border_width(GTK_CONTAINER(gfe->priv->config_scrollable), 2);
 	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(gfe->priv->config_scrollable),
 				       GTK_POLICY_AUTOMATIC, GTK_POLICY_ALWAYS);
 	gtk_widget_show(gfe->priv->config_scrollable);
 
 	gtk_container_add(GTK_CONTAINER(gfe->priv->config_viewport), gfe->priv->config_container);
-	gtk_container_set_border_width(GTK_CONTAINER(gfe->priv->config_viewport), 2);
 	gtk_widget_show(gfe->priv->config_viewport);
 	gtk_container_add(GTK_CONTAINER(gfe->priv->config_scrollable), gfe->priv->config_viewport);
-	gtk_container_set_border_width(GTK_CONTAINER(gfe->priv->config_container), 2);
 	gtk_widget_show(gfe->priv->config_container);
 
 	gtk_container_add(GTK_CONTAINER(gfe->priv->config_box), gfe->priv->config_scrollable);
@@ -1462,6 +1460,13 @@ static void remmina_file_editor_create_behavior_tab(RemminaFileEditor *gfe)
 	/* Autostart profile option */
 	priv->behavior_disconnect = remmina_file_editor_create_check(gfe, grid, 18, 1, _("Keep window from closing if not disconnected by Remmina"),
 								     remmina_file_get_int(priv->remmina_file, "disconnect-prompt", FALSE), "disconnect-prompt");
+
+	/* Wake-on-LAN */
+	remmina_public_create_group(GTK_GRID(grid), _("Wake-on-LAN"), 20, 1, 2);
+	cs = remmina_file_get_string(priv->remmina_file, "wol_mac");
+	priv->behavior_wol_entry = remmina_file_editor_create_text2(gfe, grid, 22, 0, _("MAC address"), cs, 24, 16, "wol_mac",
+								     _("Used by “Wake up” in the menu of the connection"));
+	gtk_entry_set_placeholder_text(GTK_ENTRY(priv->behavior_wol_entry), "00:11:22:33:44:55");
 }
 
 static void remmina_file_editor_create_ssh_tunnel_tab(RemminaFileEditor *gfe, RemminaProtocolSSHSetting ssh_setting)
@@ -1763,6 +1768,7 @@ static void remmina_file_editor_save_behavior_tab(RemminaFileEditor *gfe)
 
 	remmina_file_set_string(priv->remmina_file, "precommand", gtk_entry_get_text(GTK_ENTRY(priv->behavior_precommand_entry)));
 	remmina_file_set_string(priv->remmina_file, "postcommand", gtk_entry_get_text(GTK_ENTRY(priv->behavior_postcommand_entry)));
+	remmina_file_set_string(priv->remmina_file, "wol_mac", gtk_entry_get_text(GTK_ENTRY(priv->behavior_wol_entry)));
 
 	gboolean autostart_enabled = (priv->behavior_autostart_check ? gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(priv->behavior_autostart_check)) : FALSE);
 	remmina_file_set_int(priv->remmina_file, "enable-autostart", autostart_enabled);
@@ -2041,6 +2047,7 @@ static void remmina_file_editor_on_default(GtkWidget *button, RemminaFileEditor 
 	remmina_file_set_string(gf, "password", NULL);
 	remmina_file_set_string(gf, "precommand", NULL);
 	remmina_file_set_string(gf, "postcommand", NULL);
+	remmina_file_set_string(gf, "wol_mac", NULL);
 
 	remmina_file_set_string(gf, "ssh_tunnel_server", NULL);
 	remmina_file_set_string(gf, "ssh_tunnel_password", NULL);
@@ -2189,7 +2196,9 @@ static gboolean remmina_file_editor_iterate_protocol(gchar *protocol, RemminaPlu
 	gtk_list_store_set(store, &iter, 0, protocol, 1, g_dgettext(plugin->domain, plugin->description), 2,
 			   ((RemminaProtocolPlugin *)plugin)->icon_name, -1);
 
-	if (first || g_strcmp0(protocol, remmina_file_get_string(gfe->priv->remmina_file, "protocol")) == 0)
+	const gchar *wanted = remmina_file_get_string(gfe->priv->remmina_file, "protocol");
+
+	if (first || g_strcmp0(protocol, wanted && wanted[0] ? wanted : "RDP") == 0)
 		gtk_combo_box_set_active_iter(GTK_COMBO_BOX(gfe->priv->protocol_combo), &iter);
 
 	return FALSE;

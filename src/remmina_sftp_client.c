@@ -872,6 +872,7 @@ remmina_sftp_client_on_deletefile(RemminaSFTPClient *client, gint type, gchar *n
 		ret = sftp_rmdir(client->sftp->sftp_sess, tmp);
 		break;
 
+	case REMMINA_FTP_FILE_TYPE_LINK:
 	case REMMINA_FTP_FILE_TYPE_FILE:
 		ret = sftp_unlink(client->sftp->sftp_sess, tmp);
 		break;
@@ -888,6 +889,54 @@ remmina_sftp_client_on_deletefile(RemminaSFTPClient *client, gint type, gchar *n
 		return FALSE;
 	}
 	return TRUE;
+}
+
+static gboolean
+remmina_sftp_client_report(RemminaSFTPClient *client, gint ret, const gchar *format, const gchar *path)
+{
+	TRACE_CALL(__func__);
+	GtkWidget *dialog;
+	gchar *message;
+
+	if (ret == 0)
+		return TRUE;
+	message = g_strdup_printf(format, path, ssh_get_error(REMMINA_SSH(client->sftp)->session));
+	dialog = gtk_message_dialog_new(GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(client))),
+					GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", message);
+	g_free(message);
+	gtk_dialog_run(GTK_DIALOG(dialog));
+	gtk_widget_destroy(dialog);
+	return FALSE;
+}
+
+static gboolean
+remmina_sftp_client_on_makedir(RemminaSFTPClient *client, gchar *path, gpointer data)
+{
+	TRACE_CALL(__func__);
+	gchar *tmp;
+	gint ret;
+
+	if (!client->sftp) return FALSE;
+	tmp = remmina_ssh_unconvert(REMMINA_SSH(client->sftp), path);
+	ret = sftp_mkdir(client->sftp->sftp_sess, tmp, 0755);
+	g_free(tmp);
+	return remmina_sftp_client_report(client, ret, _("Could not create the folder “%s”. %s"), path);
+}
+
+static gboolean
+remmina_sftp_client_on_renamefile(RemminaSFTPClient *client, gchar *from, gchar *to, gpointer data)
+{
+	TRACE_CALL(__func__);
+	gchar *a, *b;
+	gint ret;
+
+	if (!client->sftp) return FALSE;
+	a = remmina_ssh_unconvert(REMMINA_SSH(client->sftp), from);
+	b = remmina_ssh_unconvert(REMMINA_SSH(client->sftp), to);
+	ret = sftp_rename(client->sftp->sftp_sess, a, b);
+	g_free(a);
+	g_free(b);
+	return remmina_sftp_client_report(client, ret, _("Could not rename “%s”. %s"), from);
 }
 
 static void
@@ -910,6 +959,10 @@ remmina_sftp_client_init(RemminaSFTPClient *client)
 			 G_CALLBACK(remmina_sftp_client_on_canceltask), NULL);
 	g_signal_connect(G_OBJECT(client), "delete-file",
 			 G_CALLBACK(remmina_sftp_client_on_deletefile), NULL);
+	g_signal_connect(G_OBJECT(client), "make-dir",
+			 G_CALLBACK(remmina_sftp_client_on_makedir), NULL);
+	g_signal_connect(G_OBJECT(client), "rename-file",
+			 G_CALLBACK(remmina_sftp_client_on_renamefile), NULL);
 }
 
 static gboolean

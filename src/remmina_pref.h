@@ -136,6 +136,12 @@ typedef struct _RemminaColorPref {
 	gchar * color15;
 } RemminaColorPref;
 
+enum {
+	REMMINA_COLOR_SCHEME_SYSTEM,
+	REMMINA_COLOR_SCHEME_LIGHT,
+	REMMINA_COLOR_SCHEME_DARK
+};
+
 typedef struct _RemminaPref {
 	/* In RemminaPrefDialog options tab */
 	const gchar *		datadir_path;
@@ -152,7 +158,7 @@ typedef struct _RemminaPref {
 	gchar *			keystrokes;
 	gboolean		confirm_close;
 	/* In RemminaPrefDialog appearance tab */
-	gboolean		dark_theme;
+	gint			color_scheme; /* REMMINA_COLOR_SCHEME_* */
 	gboolean		list_refresh_workaround;
 	gboolean		fullscreen_on_auto;
 	gboolean		always_show_tab;

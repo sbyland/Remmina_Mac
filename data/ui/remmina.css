@@ -1,0 +1,172 @@
+/* Remmina's look. Colours come from remmina-light.css or remmina-dark.css. */
+
+/* Windows */
+window, dialog, .background { background-color: @rm_window; color: @rm_text; }
+.dim-label, label:disabled { color: @rm_text_dim; }
+link, *:link, button:link > label { color: @rm_link; }
+
+headerbar, .titlebar:not(headerbar) {
+  min-height: 46px;
+  padding: 0 10px;
+  background: @rm_header;
+  color: @rm_text;
+  border: none;
+  border-bottom: 1px solid @rm_separator;
+  box-shadow: none;
+  text-shadow: none;
+}
+headerbar:backdrop { background: @rm_window; color: @rm_text_dim; }
+headerbar .title { font-weight: 600; }
+
+/* Buttons */
+button {
+  min-height: 24px;
+  padding: 3px 12px;
+  background: @rm_control;
+  color: @rm_text;
+  border: 1px solid @rm_border;
+  border-radius: 7px;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  transition: background 120ms ease-out;
+}
+button.image-button { padding: 3px 7px; }
+button:hover { background: @rm_control_hover; }
+button:active, button:checked { background: @rm_control_active; color: @rm_text; }
+button:disabled, button:disabled label { background: transparent; color: alpha(@rm_text, 0.38); }
+button:focus { outline-color: alpha(@rm_accent, 0.6); outline-style: solid; outline-width: 2px; outline-offset: -1px; -gtk-outline-radius: 7px; }
+button.suggested-action, button.default {
+  background: @rm_accent;
+  border-color: @rm_accent;
+  color: @rm_accent_text;
+}
+button.suggested-action:hover, button.default:hover { background: shade(@rm_accent, 1.1); }
+button.suggested-action label, button.default label { color: @rm_accent_text; }
+button.destructive-action { background: @rm_danger; border-color: @rm_danger; color: white; }
+
+button.flat, headerbar button:not(.titlebutton), toolbar button, .toolbar button {
+  background: transparent;
+  border-color: transparent;
+}
+button.flat:hover, headerbar button:not(.titlebutton):hover, toolbar button:hover, .toolbar button:hover { background: @rm_hover; }
+headerbar button:not(.titlebutton):checked, toolbar button:checked, .toolbar button:checked { background: alpha(@rm_accent, 0.18); color: @rm_link; }
+
+/* Buttons joined together, such as a combo box with an entry */
+.linked:not(.vertical) > button, .linked:not(.vertical) > entry, .linked:not(.vertical) > combobox > box > button { border-radius: 0; }
+.linked:not(.vertical) > button:first-child, .linked:not(.vertical) > entry:first-child, .linked:not(.vertical) > combobox:first-child > box > button { border-top-left-radius: 7px; border-bottom-left-radius: 7px; }
+.linked:not(.vertical) > button:last-child, .linked:not(.vertical) > entry:last-child, .linked:not(.vertical) > combobox:last-child > box > button { border-top-right-radius: 7px; border-bottom-right-radius: 7px; }
+
+/* Text fields */
+entry, spinbutton:not(.vertical) {
+  min-height: 28px;
+  padding: 0 9px;
+  background: @rm_view;
+  color: @rm_text;
+  border: 1px solid @rm_border;
+  border-radius: 7px;
+  box-shadow: none;
+}
+entry:focus, spinbutton:focus { border-color: @rm_accent; box-shadow: 0 0 0 2px alpha(@rm_accent, 0.25); }
+entry:disabled, spinbutton:disabled { background: @rm_window; color: @rm_text_dim; }
+entry image { color: @rm_text_dim; }
+entry selection, textview text selection, label selection { background-color: @rm_accent; color: @rm_accent_text; }
+spinbutton { padding: 0; }
+spinbutton entry { border: none; box-shadow: none; background: none; }
+spinbutton button { background: none; border: none; border-left: 1px solid @rm_separator; border-radius: 0; }
+
+/* Lists */
+.view, treeview.view, textview text, iconview { background-color: @rm_view; color: @rm_text; }
+treeview.view {
+  -GtkTreeView-vertical-separator: 14;
+  -GtkTreeView-horizontal-separator: 12;
+  border-color: @rm_separator;
+}
+treeview.view:hover { background-color: mix(@rm_view, @rm_text, 0.05); }
+treeview.view:selected, treeview.view:selected:hover, treeview.view:selected:focus, iconview:selected, row:selected { background-color: @rm_accent; color: @rm_accent_text; }
+treeview.view header button {
+  min-height: 20px;
+  padding: 4px 8px;
+  background: @rm_view;
+  color: @rm_text_dim;
+  border: none;
+  border-bottom: 1px solid @rm_separator;
+  border-radius: 0;
+  font-weight: 600;
+  font-size: 0.92em;
+}
+treeview.view header button:hover { color: @rm_text; background: @rm_view; }
+list, row { background-color: @rm_view; color: @rm_text; }
+row:hover { background-color: @rm_hover; }
+scrolledwindow, frame > border { border-color: @rm_separator; }
+scrollbar { background: transparent; border: none; }
+scrollbar trough { background: transparent; }
+scrollbar slider { min-width: 6px; min-height: 6px; background: alpha(@rm_text, 0.28); border-radius: 99px; }
+scrollbar slider:hover { background: alpha(@rm_text, 0.45); }
+
+/* Tabs and the preferences sidebar */
+notebook { background: @rm_view; border: none; }
+notebook > stack { background: @rm_view; }
+notebook > header { background: @rm_header; border: none; padding: 4px 6px; box-shadow: none; }
+notebook > header > tabs > tab {
+  min-height: 24px;
+  padding: 3px 12px;
+  margin: 1px 2px;
+  background: transparent;
+  color: @rm_text_dim;
+  border: none;
+  border-radius: 7px;
+  box-shadow: none;
+}
+notebook > header > tabs > tab:hover { background: @rm_hover; box-shadow: none; }
+notebook > header > tabs > tab:checked { background: alpha(@rm_accent, 0.16); color: @rm_text; box-shadow: none; }
+notebook > header > tabs > tab label { color: inherit; font-weight: normal; }
+notebook > header.left { background: @rm_sidebar; border-right: 1px solid @rm_separator; padding: 10px 8px; }
+notebook > header.left > tabs > tab { padding: 5px 14px; margin: 1px 0; }
+notebook > header.left > tabs > tab:checked { background: @rm_accent; color: @rm_accent_text; }
+
+/* Menus */
+menu, .menu, .context-menu, popover.background {
+  padding: 5px;
+  background-color: @rm_view;
+  color: @rm_text;
+  border: 1px solid @rm_border;
+  border-radius: 9px;
+}
+menu menuitem { min-height: 18px; padding: 5px 10px; color: @rm_text; border-radius: 6px; }
+menu menuitem:hover { background-color: @rm_accent; color: @rm_accent_text; box-shadow: none; }
+menu menuitem:disabled { color: alpha(@rm_text, 0.38); }
+menu separator { background-color: @rm_separator; margin: 5px 6px; }
+separator { background-color: @rm_separator; }
+
+/* Switches and check boxes */
+switch { background: @rm_control_active; border: none; border-radius: 99px; color: transparent; box-shadow: none; }
+switch:checked { background: @rm_accent; }
+switch slider { min-width: 20px; min-height: 20px; margin: 2px; background: white; border: none; border-radius: 99px; box-shadow: 0 1px 2px alpha(black, 0.3); }
+check, radio { background: @rm_control; border: 1px solid @rm_border; box-shadow: none; color: @rm_accent_text; }
+check { border-radius: 4px; }
+check:checked, radio:checked, check:indeterminate { background: @rm_accent; border-color: @rm_accent; color: @rm_accent_text; }
+menu menuitem check, menu menuitem radio { background: none; border: none; color: inherit; }
+
+/* Remaining parts */
+toolbar, .toolbar { background: @rm_header; border: none; padding: 4px; }
+statusbar { color: @rm_text_dim; }
+tooltip.background { background-color: @rm_control; border: 1px solid @rm_border; border-radius: 6px; }
+tooltip, tooltip * { color: @rm_text; }
+infobar, infobar > revealer > box { background: @rm_header; color: @rm_text; border-color: @rm_separator; }
+.message_panel { background-color: @rm_window; color: @rm_text; }
+.message_panel entry { border-width: 1px; }
+#ftbbox-upper, #ftbbox-lower { background-color: @rm_header; color: @rm_text; border-color: @rm_border; }
+#ftbbox-upper { border-radius: 0 0 10px 10px; }
+#ftbbox-lower { border-radius: 10px 10px 0 0; }
+#remmina-small-button { min-width: 18px; min-height: 18px; background: transparent; border-radius: 5px; }
+#remmina-small-button:hover { background: @rm_control_active; }
+searchbar, searchbar > revealer > box { background: @rm_window; border-color: @rm_separator; box-shadow: none; }
+searchbar > revealer > box { padding: 8px; }
+.dialog-action-box { padding: 8px; }
+.dialog-action-area { margin: 0; }
+messagedialog .titlebar { min-height: 20px; background: @rm_window; border: none; }
+menu menuitem check:checked, menu menuitem radio:checked { background: none; border-color: transparent; color: @rm_link; }
+menu menuitem:hover check:checked, menu menuitem:hover radio:checked { color: @rm_accent_text; }
+#remmina-ftp-client { background-color: @rm_window; }
+#remmina-ftp-client button image + label { margin-left: 6px; }

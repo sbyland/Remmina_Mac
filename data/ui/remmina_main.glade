@@ -110,7 +110,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                     <signal name="focus-in-event" handler="remmina_main_quick_search_enter" swapped="no"/>
                     <signal name="icon-press" handler="remmina_main_quick_search_on_icon_press" swapped="no"/>
                     <signal name="insert-at-cursor" handler="remmina_main_load_files_cb" swapped="no"/>
-                    <accelerator key="f" signal="grab-focus" modifiers="GDK_CONTROL_MASK"/>
                   </object>
                   <packing>
                     <property name="expand">True</property>
@@ -160,6 +159,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                         <property name="action-name">main.connect</property>
                         <property name="label" translatable="yes">Connect</property>
                         <property name="use-underline">True</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_popup_wake">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="action-name">main.wake</property>
+                        <property name="label" translatable="yes">Wake up</property>
                       </object>
                     </child>
                     <child>
@@ -288,7 +295,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                         <property name="action-target">0</property>
                         <property name="label" translatable="yes">_Preferences</property>
                         <property name="use-underline">True</property>
-                        <accelerator key="p" signal="activate" modifiers="GDK_CONTROL_MASK"/>
                       </object>
                     </child>
                     <child>
@@ -299,6 +305,21 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                         <property name="action-name">app.mpchange</property>
                         <property name="label" translatable="yes">Multi password changer</property>
                         <property name="use-underline">True</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_theme">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="label" translatable="yes">Theme</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkCheckMenuItem" id="menuitem_status_check">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">Connect to the port of every saved server once a minute, and show which ones answer</property>
+                        <property name="label" translatable="yes">Show server status</property>
                       </object>
                     </child>
                     <child>
@@ -437,7 +458,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                         <property name="action-name">app.quit</property>
                         <property name="label" translatable="yes">_Quit</property>
                         <property name="use-underline">True</property>
-                        <accelerator key="q" signal="activate" modifiers="GDK_CONTROL_MASK"/>
                       </object>
                     </child>
                   </object>
@@ -460,7 +480,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
                 <property name="visible">True</property>
                 <property name="can-focus">True</property>
                 <property name="search-column">3</property>
-                <property name="enable-grid-lines">both</property>
                 <signal name="button-press-event" handler="remmina_main_file_list_on_button_press" swapped="no"/>
                 <signal name="key-press-event" handler="remmina_main_file_list_on_key_press" swapped="no"/>
                 <signal name="row-activated" handler="remmina_main_file_list_on_row_activated" swapped="no"/>
@@ -617,7 +636,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
         <property name="can-focus">False</property>
         <property name="title">Remmina - Remote Desktop Client</property>
         <property name="has-subtitle">False</property>
-        <property name="spacing">10</property>
+        <property name="spacing">6</property>
         <property name="show-close-button">True</property>
         <child>
           <object class="GtkButton" id="button_new">

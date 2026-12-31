@@ -52,6 +52,7 @@
 #include "remmina_about.h"
 #include "remmina_plugin_manager.h"
 #include "remmina_exec.h"
+#include "remmina_public.h"
 #include "remmina/remmina_trace_calls.h"
 #include "remmina_file_manager.h"
 #include "remmina_crypt.h"
@@ -314,7 +315,7 @@ static void remmina_exec_connect(const gchar *data)
 	remminafile = remmina_file_new();
 
 	// Check for username@server
-	if ((strcmp(protocol, "RDP") == 0 || strcmp(protocol, "VNC") == 0 || strcmp(protocol, "SSH") == 0) && strstr(server, "@") != NULL) {
+	if ((remmina_public_is_file_transfer(protocol) || strcmp(protocol, "RDP") == 0 || strcmp(protocol, "VNC") == 0 || strcmp(protocol, "SSH") == 0) && strstr(server, "@") != NULL) {
 		userat = g_strsplit(server, "@", 2);
 
 		// Check for username:password

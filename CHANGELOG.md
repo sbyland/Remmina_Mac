@@ -1,3 +1,35 @@
+## macOS 27 edition (branch `macos-27`, based on v1.4.41)
+[full changelog](https://github.com/sbyland/Remmina_Mac/compare/master...macos-27) · [how to build and use it](packaging/macos/README.md) · [tests](tests/README.md)
+
+### New
+* Native app for Apple silicon Macs, without XQuartz. `packaging/macos/build.sh --install` builds, checks and installs it
+* File transfer protocols SCP, FTP, FTPES (explicit TLS) and FTPS (implicit TLS), in the quick connect list and in profiles
+* File browser, also for SFTP: New folder, Rename, and upload by dropping files or folders on the list. Downloads start in the Downloads folder and then in the last one used
+* Certificates that cannot be verified are shown before a password is sent. An accepted one is remembered, and a changed one is asked about again
+* Wake-on-LAN: a MAC address in the profile (Behavior tab) and "Wake up" in the menu of a connection
+* Server status: a green or red dot for each saved server, checked once a minute. Off by default
+* New look with a light and a dark theme that follows the system, or is chosen under menu > Theme or Preferences > Appearance
+* Window controls in the upper left corner on macOS, and tabs that close from the left
+* Shortcuts in the main window: new (N), search (F), preferences (, or P), close (W) and quit (Q), with Cmd on macOS and Ctrl elsewhere
+* Automated tests, run with `ctest` or `packaging/macos/build.sh --test`
+
+### Changed
+* A new profile starts as RDP instead of "Execute a command"
+* "Prefer dark theme" became the "Theme" setting (`color_scheme` in remmina.pref). An existing dark setting is kept
+* Quick connect accepts `user@host` for all file transfer protocols
+
+### Fixed
+* RDP: false message that libfreerdp does not support H.264. Remmina now tries to open a decoder, and uses RemoteFX if there is none
+* RDP: keys on macOS were read as Linux key codes, and shortcuts with Command were not recognized
+* VNC: releasing the A key on macOS released every pressed key
+* Preferences are applied however their window is closed
+* On macOS, a server that hangs up can no longer end the whole app
+
+### Known limits
+* Tested in detail on Linux. Built, installed and used on macOS 27, where the [checks by hand](tests/README.md#check-by-hand) have not all been recorded yet
+* Some FTP servers report links to folders as folders. A link to its own parent then copies folders repeatedly until "The folders are nested too deeply"
+* See also "Differences from Linux" in [packaging/macos/README.md](packaging/macos/README.md)
+
 ## v1.4.41
 [full changelog](https://gitlab.com/Remmina/Remmina/compare/v1.4.40...v1.4.41)
 

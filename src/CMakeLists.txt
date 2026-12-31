@@ -97,6 +97,12 @@ list(
   "remmina_sftp_client.h"
   "remmina_sftp_plugin.c"
   "remmina_sftp_plugin.h"
+  "remmina_transfer_plugin.c"
+  "remmina_transfer_plugin.h"
+  "remmina_wol.c"
+  "remmina_wol.h"
+  "remmina_status.c"
+  "remmina_status.h"
   "remmina_sodium.c"
   "remmina_sodium.h"
   "remmina_curl_connector.c"
@@ -143,7 +149,15 @@ set(RESOURCE_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_snap_info_dialog.glade
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_spinner.glade
     ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_string_list.glade
-    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_unlock.glade)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina_unlock.glade
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina-light.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina-dark.css
+    ${CMAKE_CURRENT_SOURCE_DIR}/../data/ui/remmina-macos.css)
+list(APPEND REMMINA_SRCS "remmina_appearance.c" "remmina_appearance.h")
+if(WITH_MACOS_BUNDLE)
+  list(APPEND REMMINA_SRCS "remmina_macos.c" "remmina_macos.h")
+endif()
 message(DEBUG "Source list set to: " ${REMMINA_SRCS})
 
 compile_gresources(
@@ -202,6 +216,10 @@ endif()
 if(OPENSSL_FOUND)
   include_directories(SYSTEM ${OPENSSL_INCLUDE_DIR})
   target_link_libraries(remmina ${OPENSSL_LIBRARIES})
+endif()
+
+if(APPLE AND WITH_MACOS_BUNDLE)
+  target_link_libraries(remmina "-framework CoreFoundation" "-framework AppKit" objc)
 endif()
 
 option(WITH_VTE "Build with support for VTE" ON)
@@ -280,3 +298,22 @@ install(
   PATTERN "*.h")
 
 add_definitions(-DG_LOG_DOMAIN="remmina")
+
+# See tests/README.md
+if(WITH_TESTS)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../tests)
+  set(TEST_SRCS ${REMMINA_SRCS})
+  # These two are included by the test sources
+  list(REMOVE_ITEM TEST_SRCS "remmina.c" "remmina_transfer_plugin.c")
+  add_executable(remmina-tests ${TEST_SRCS} ${RESOURCE_FILE}
+                               ${TEST_DIR}/remmina_tests.c ${TEST_DIR}/remmina_app.c)
+  add_dependencies(remmina-tests resource)
+  target_include_directories(remmina-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  get_target_property(REMMINA_LINK_LIBS remmina LINK_LIBRARIES)
+  target_link_libraries(remmina-tests ${REMMINA_LINK_LIBS})
+  add_test(NAME units COMMAND remmina-tests units)
+  add_test(NAME transfer COMMAND ${Python3_EXECUTABLE} ${TEST_DIR}/run_transfer_tests.py
+                                 $<TARGET_FILE:remmina-tests>)
+  set_tests_properties(transfer PROPERTIES SKIP_RETURN_CODE 77)
+endif()

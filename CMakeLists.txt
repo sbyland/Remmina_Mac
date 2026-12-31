@@ -577,6 +577,16 @@ else()
   message(STATUS "Desktop MIME types cache database won't be generated")
 endif()
 
+if(APPLE)
+  option(WITH_MACOS_BUNDLE
+         "Find data and plugins relative to the enclosing Remmina.app" OFF)
+  set(REMMINA_DEPS_PREFIX "/opt/homebrew"
+      CACHE PATH "Prefix of the libraries used by Remmina.app")
+  if(WITH_MACOS_BUNDLE AND (WITH_PYTHONLIBS OR NOT DEFINED WITH_PYTHONLIBS))
+    message(FATAL_ERROR "WITH_MACOS_BUNDLE requires -DWITH_PYTHONLIBS=OFF")
+  endif()
+endif()
+
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/generated/config.h)
 
@@ -604,6 +614,10 @@ endif()
 if(GTK3_FOUND)
   # pkg_check_modules(gio REQUIRED gio-2.0) pkg_check_modules(gio-unix REQUIRED
   # gio-unix-2.0)
+  option(WITH_TESTS "Build the tests, to run with ctest" OFF)
+  if(WITH_TESTS)
+    enable_testing()
+  endif()
   add_subdirectory(src)
   add_subdirectory(data)
   add_subdirectory(plugins)

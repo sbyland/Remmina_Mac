@@ -609,10 +609,15 @@ void remmina_pref_init(void)
 	if (disabletrayicon)
 		remmina_pref.disable_tray_icon = TRUE;
 
-	if (g_key_file_has_key(gkeyfile, "remmina_pref", "dark_theme", NULL))
-		remmina_pref.dark_theme = g_key_file_get_boolean(gkeyfile, "remmina_pref", "dark_theme", NULL);
+	/* Before color_scheme there was only a dark_theme switch */
+	if (g_key_file_has_key(gkeyfile, "remmina_pref", "color_scheme", NULL))
+		remmina_pref.color_scheme = g_key_file_get_integer(gkeyfile, "remmina_pref", "color_scheme", NULL);
+	else if (g_key_file_get_boolean(gkeyfile, "remmina_pref", "dark_theme", NULL))
+		remmina_pref.color_scheme = REMMINA_COLOR_SCHEME_DARK;
 	else
-		remmina_pref.dark_theme = FALSE;
+		remmina_pref.color_scheme = REMMINA_COLOR_SCHEME_SYSTEM;
+	if (remmina_pref.color_scheme < REMMINA_COLOR_SCHEME_SYSTEM || remmina_pref.color_scheme > REMMINA_COLOR_SCHEME_DARK)
+		remmina_pref.color_scheme = REMMINA_COLOR_SCHEME_SYSTEM;
 
 	if (g_key_file_has_key(gkeyfile, "remmina_pref", "list_refresh_workaround", NULL))
 		remmina_pref.list_refresh_workaround = g_key_file_get_boolean(gkeyfile, "remmina_pref", "list_refresh_workaround", NULL);
@@ -995,7 +1000,7 @@ gboolean remmina_pref_save(void)
 	g_key_file_set_boolean(gkeyfile, "remmina_pref", "applet_hide_count", remmina_pref.applet_hide_count);
 	g_key_file_set_boolean(gkeyfile, "remmina_pref", "applet_enable_avahi", remmina_pref.applet_enable_avahi);
 	g_key_file_set_boolean(gkeyfile, "remmina_pref", "disable_tray_icon", remmina_pref.disable_tray_icon);
-	g_key_file_set_boolean(gkeyfile, "remmina_pref", "dark_theme", remmina_pref.dark_theme);
+	g_key_file_set_integer(gkeyfile, "remmina_pref", "color_scheme", remmina_pref.color_scheme);
 	g_key_file_set_integer(gkeyfile, "remmina_pref", "recent_maximum", remmina_pref.recent_maximum);
 	g_key_file_set_integer(gkeyfile, "remmina_pref", "default_mode", remmina_pref.default_mode);
 	g_key_file_set_integer(gkeyfile, "remmina_pref", "tab_mode", remmina_pref.tab_mode);

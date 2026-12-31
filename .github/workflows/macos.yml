@@ -1,0 +1,89 @@
+name: macOS 27 build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-27]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # macOS 26 is a fallback check: macOS 27 runners are often unavailable
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: packaging/macos/build.sh --test
+      - name: Open the app and check that it keeps running
+        run: |
+          open --stdout "$PWD/app.log" --stderr "$PWD/app.log" dist/Remmina.app
+          sleep 20
+          screencapture -x window.png || true
+          cat app.log
+          pgrep -lf Remmina.app/Contents/MacOS/Remmina || { cat ~/Library/Logs/DiagnosticReports/Remmina* 2>/dev/null | head -150; exit 1; }
+          pkill -f Remmina.app/Contents/MacOS/Remmina
+      - name: Follow macOS between light and dark
+        run: |
+          G_MESSAGES_DEBUG=remmina dist/Remmina.app/Contents/MacOS/Remmina >theme.log 2>&1 &
+          sleep 8
+          dark() { osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $1"; sleep 4; }
+          dark true; dark false; dark true; dark false
+          pgrep -x Remmina
+          pkill -x Remmina
+          grep -aE "theme|CRITICAL|Theme parsing" theme.log
+          grep -aq "Using the dark theme" theme.log
+      - name: Connect to a local RDP server with H.264
+        continue-on-error: true
+        run: |
+          ls "$(brew --prefix)/bin" | grep -i freerdp
+          "$(brew --prefix)/bin/freerdp-shadow-cli" /port:3399 -auth /sec:tls >server.log 2>&1 &
+          sleep 5
+          printf '%s\n' '[remmina]' 'name=ci' 'protocol=RDP' 'server=127.0.0.1:3399' 'username=ci' \
+            'colordepth=66' 'network=none' 'security=tls' 'cert_ignore=1' >ci.remmina
+          G_MESSAGES_DEBUG=remmina WLOG_LEVEL=DEBUG dist/Remmina.app/Contents/MacOS/Remmina -c "$PWD/ci.remmina" >client.log 2>&1 &
+          sleep 12
+          osascript -e 'tell application "System Events" to keystroke "x"' -e 'tell application "System Events" to key code 36' || true
+          sleep 12
+          screencapture -x rdp.png || true
+          echo "--- server"; tail -40 server.log
+          echo "--- client"; grep -aiE "h264|avc|connect|error" client.log | tail -60
+          pkill -x Remmina; pkill -f freerdp-shadow-cli || true
+      - name: Transfer files over FTP
+        run: |
+          python3 -m venv ftpd && ftpd/bin/pip -q install pyftpdlib
+          mkdir -p srv && echo hello >srv/hello.txt
+          ftpd/bin/python -m pyftpdlib -i 127.0.0.1 -p 2121 -d srv >ftp-server.log 2>&1 &
+          sleep 3
+          printf '%s\n' '[remmina]' 'name=ftp' 'protocol=FTP' 'server=127.0.0.1:2121' \
+            'username=anonymous' 'password=' >ftp.remmina
+          dist/Remmina.app/Contents/MacOS/Remmina -c "$PWD/ftp.remmina" >ftp-client.log 2>&1 &
+          sleep 10
+          osascript -e 'tell application "System Events" to keystroke "x"' -e 'tell application "System Events" to key code 36' || true
+          sleep 8
+          screencapture -x ftp.png || true
+          cat ftp-server.log ftp-client.log
+          pgrep -x Remmina && pkill -x Remmina
+          pkill -f pyftpdlib
+          grep -q "FTP session opened" ftp-server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-${{ matrix.os }}
+          path: |
+            window.png
+            app.log
+            rdp.png
+            ftp.png
+            client.log
+            server.log
+      - run: ditto -c -k --keepParent dist/Remmina.app Remmina-macos27-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Remmina-${{ matrix.os }}-arm64
+          path: Remmina-macos27-arm64.zip

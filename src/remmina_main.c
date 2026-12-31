@@ -47,6 +47,9 @@
 #include <gtk/gtk.h>
 
 #include "remmina.h"
+#include "remmina_appearance.h"
+#include "remmina_status.h"
+#include "remmina_wol.h"
 #include "remmina_string_array.h"
 #include "remmina_public.h"
 #include "remmina_file.h"
@@ -96,6 +99,8 @@ const gchar *supported_mime_types[] = {
 	NULL
 };
 
+static void remmina_main_on_action_connection_wake(GSimpleAction *action, GVariant *param, gpointer data);
+
 static GActionEntry app_actions[] = {
 	{ "about",	 remmina_main_on_action_application_about,	 NULL, NULL, NULL },
 	{ "default",	 remmina_main_on_action_application_default,	 NULL, NULL, NULL },
@@ -103,7 +108,6 @@ static GActionEntry app_actions[] = {
 	{ "plugins",	 remmina_main_on_action_application_plugins,	 NULL, NULL, NULL },
 	{ "preferences", remmina_main_on_action_application_preferences, "i",  NULL, NULL },
 	{ "bug_report",  remmina_main_on_action_application_bug_report, NULL, NULL, NULL},
-	{ "dark",	 remmina_main_on_action_application_dark_theme,	 NULL, NULL, NULL },
 	{ "debug",	 remmina_main_on_action_help_debug,		 NULL, NULL, NULL },
 	{ "community",	 remmina_main_on_action_help_community,		 NULL, NULL, NULL },
 	{ "donations",	 remmina_main_on_action_help_donations,		 NULL, NULL, NULL },
@@ -117,6 +121,7 @@ static GActionEntry main_actions[] = {
 	{ "copy",     remmina_main_on_action_connection_copy,		NULL, NULL, NULL },
 	{ "delete",   remmina_main_on_action_connection_delete,		NULL, NULL, NULL },
 	{ "delete_multiple", remmina_main_on_action_connection_delete_multiple, NULL, NULL, NULL },
+	{ "wake",     remmina_main_on_action_connection_wake,		NULL, NULL, NULL },
 	{ "connect_multiple", remmina_main_on_action_connection_connect_multiple, NULL, NULL, NULL },
 	{ "edit",     remmina_main_on_action_connection_edit,		NULL, NULL, NULL },
 	{ "exttools", remmina_main_on_action_connection_external_tools, NULL, NULL, NULL },
@@ -135,7 +140,7 @@ static GtkTargetEntry remmina_drop_types[] =
 
 static char *quick_connect_plugin_list[] =
 {
-	"RDP", "VNC", "SSH", "NX", "SPICE", "X2GO"
+	"RDP", "VNC", "SSH", "SFTP", "SCP", "FTP", "FTPES", "FTPS", "NX", "SPICE", "X2GO"
 };
 
 /**
@@ -861,6 +866,108 @@ void remmina_main_on_action_connection_external_tools(GSimpleAction *action, GVa
 	remmina_external_tools_from_filename(remminamain, remminamain->priv->selected_filename);
 }
 
+static void remmina_main_on_action_connection_wake(GSimpleAction *action, GVariant *param, gpointer data)
+{
+	TRACE_CALL(__func__);
+	RemminaFile *remminafile;
+	GtkWidget *dialog;
+	GError *error = NULL;
+	const gchar *mac;
+
+	if (!remminamain->priv->selected_filename)
+		return;
+	remminafile = remmina_file_load(remminamain->priv->selected_filename);
+	if (!remminafile)
+		return;
+	mac = remmina_file_get_string(remminafile, "wol_mac");
+	if (!mac || !mac[0]) {
+		dialog = gtk_message_dialog_new(remminamain->window, GTK_DIALOG_MODAL, GTK_MESSAGE_INFO, GTK_BUTTONS_OK, "%s",
+						_("Add the MAC address of this computer first: edit the connection and open the Behavior tab."));
+	} else if (remmina_wol_send(mac, remmina_file_get_string(remminafile, "server"), &error)) {
+		dialog = gtk_message_dialog_new(remminamain->window, GTK_DIALOG_MODAL, GTK_MESSAGE_INFO, GTK_BUTTONS_OK,
+						// TRANSLATORS: The placeholder %s is the name of a connection
+						_("Sent a wake-up signal to “%s”. It can take a minute to start."),
+						remmina_file_get_string(remminafile, "name"));
+	} else {
+		dialog = gtk_message_dialog_new(remminamain->window, GTK_DIALOG_MODAL, GTK_MESSAGE_ERROR, GTK_BUTTONS_OK, "%s", error->message);
+		g_error_free(error);
+	}
+	gtk_dialog_run(GTK_DIALOG(dialog));
+	gtk_widget_destroy(dialog);
+	remmina_file_free(remminafile);
+}
+
+static const gchar *remmina_main_status_icon(const gchar *filename)
+{
+	const gchar *state;
+
+	if (!remmina_pref_get_boolean("status_check"))
+		return "";
+	state = filename ? g_hash_table_lookup(remminamain->network_states, filename) : NULL;
+	return !state ? "org.remmina.Remmina-status-grey" :
+	       state[0] == 'Y' ? "org.remmina.Remmina-status-green" : "org.remmina.Remmina-status-red";
+}
+
+/* Change the icon in place: loading the list again would lose the scroll position */
+static gboolean remmina_main_update_status_row(GtkTreeModel *model, GtkTreePath *path, GtkTreeIter *iter, gpointer data)
+{
+	gchar *filename;
+
+	gtk_tree_model_get(model, iter, FILENAME_COLUMN, &filename, -1);
+	if (filename && (!data || g_strcmp0(filename, data) == 0)) {
+		if (GTK_IS_TREE_STORE(model))
+			gtk_tree_store_set(GTK_TREE_STORE(model), iter, STATUS_COLUMN, remmina_main_status_icon(filename), -1);
+		else
+			gtk_list_store_set(GTK_LIST_STORE(model), iter, STATUS_COLUMN, remmina_main_status_icon(filename), -1);
+	}
+	g_free(filename);
+	return FALSE;
+}
+
+static void remmina_main_on_server_status(const gchar *filename, const gchar *state)
+{
+	TRACE_CALL(__func__);
+	if (!remminamain || !remminamain->priv->file_model)
+		return;
+	if (g_strcmp0(g_hash_table_lookup(remminamain->network_states, filename), state) == 0)
+		return;
+	g_hash_table_insert(remminamain->network_states, g_strdup(filename), g_strdup(state));
+	gtk_tree_model_foreach(remminamain->priv->file_model, remmina_main_update_status_row, (gpointer)filename);
+}
+
+static void remmina_main_on_status_toggled(GtkCheckMenuItem *item, gpointer data)
+{
+	TRACE_CALL(__func__);
+	gboolean active = gtk_check_menu_item_get_active(item);
+
+	remmina_pref_set_value("status_check", active ? "true" : "false");
+	if (active)
+		remmina_status_start(remmina_main_on_server_status);
+	else
+		remmina_status_stop();
+	gtk_tree_model_foreach(remminamain->priv->file_model, remmina_main_update_status_row, NULL);
+}
+
+static void remmina_main_on_accel_new(void)
+{
+	TRACE_CALL(__func__);
+	remmina_main_on_action_connection_new(NULL, NULL, NULL);
+}
+
+static void remmina_main_on_accel_close(void)
+{
+	TRACE_CALL(__func__);
+	gtk_window_close(remminamain->window);
+}
+
+static void remmina_main_show_accel(const gchar *item, guint key, GdkModifierType mods)
+{
+	GtkWidget *label = gtk_bin_get_child(GTK_BIN(RM_GET_OBJECT(item)));
+
+	if (GTK_IS_ACCEL_LABEL(label))
+		gtk_accel_label_set_accel(GTK_ACCEL_LABEL(label), key, mods);
+}
+
 static void remmina_main_file_editor_destroy(GtkWidget *widget, gpointer user_data)
 {
 	TRACE_CALL(__func__);
@@ -1214,9 +1321,6 @@ static void remmina_main_on_accel_application_preferences(GSimpleAction *action,
 
 void remmina_main_reload_preferences(void)
 {
-	GtkSettings *settings;
-	settings = gtk_settings_get_default();
-	g_object_set(settings, "gtk-application-prefer-dark-theme", remmina_pref.dark_theme, NULL);
 	if (remminamain) {
 		if(remmina_pref.hide_searchbar){
 			gtk_toggle_button_set_active(remminamain->search_toggle, FALSE);
@@ -1481,22 +1585,6 @@ void remmina_main_on_action_application_plugins(GSimpleAction *action, GVariant 
 	remmina_plugin_manager_show(remminamain->window);
 }
 
-void remmina_main_on_action_application_dark_theme(GSimpleAction *action, GVariant *param, gpointer data)
-{
-	TRACE_CALL(__func__);
-	GtkSettings *settings;
-
-	settings = gtk_settings_get_default();
-
-	if (gtk_switch_get_active(remminamain->switch_dark_mode))
-		remmina_pref.dark_theme = 1;
-	else
-		remmina_pref.dark_theme = 0;
-	remmina_pref_save();
-
-	g_object_set(settings, "gtk-application-prefer-dark-theme", remmina_pref.dark_theme, NULL);
-}
-
 void remmina_main_on_action_help_homepage(GSimpleAction *action, GVariant *param, gpointer data)
 {
 	TRACE_CALL(__func__);
@@ -1558,6 +1646,7 @@ static gboolean remmina_main_quickconnect(void)
 	gchar *server;
 	gchar *server_trimmed;
 	gchar *qcp;
+	gchar *at = NULL;
 
 
 	/* Save quick connect protocol if different from the previous one */
@@ -1598,8 +1687,13 @@ static gboolean remmina_main_quickconnect(void)
 			g_stpcpy(server, server_trimmed);
 
 	remmina_file_set_string(remminafile, "sound", "off");
-	remmina_file_set_string(remminafile, "server", server);
 	remmina_file_set_string(remminafile, "name", server);
+	if (remmina_public_is_file_transfer(qcp) && (at = strrchr(server, '@'))) {
+		/* user@server */
+		*at++ = '\0';
+		remmina_file_set_string(remminafile, "username", server);
+	}
+	remmina_file_set_string(remminafile, "server", at ? at : server);
 	remmina_file_set_string(remminafile, "protocol", qcp);
 	remmina_file_set_int(remminafile, "disablepasswordstoring", TRUE);
 	g_free(server);
@@ -1788,13 +1882,8 @@ static void remmina_main_init(void)
 	TRACE_CALL(__func__);
 	int i, qcp_idx, qcp_actidx;
 	char *name;
-	GtkSettings *settings;
 
 	REMMINA_DEBUG("Initializing the Remmina main window");
-	/* Switch to a dark theme if the user enabled it */
-	settings = gtk_settings_get_default();
-	g_object_set(settings, "gtk-application-prefer-dark-theme", remmina_pref.dark_theme, NULL);
-
 	REMMINA_DEBUG ("Initializing monitor");
 	remminamain->monitor = remmina_network_monitor_new();
 
@@ -1874,8 +1963,10 @@ void remmina_main_add_network_status(gchar* key, gchar* value)
 GtkWidget *remmina_main_new(void)
 {
 	TRACE_CALL(__func__);
+	GMenu *theme_menu;
 	GSimpleActionGroup *actions;
 	GtkAccelGroup *accel_group = NULL;
+	GdkModifierType primary;
 
 	remminamain = g_new0(RemminaMain, 1);
 	remminamain->priv = g_new0(RemminaMainPriv, 1);
@@ -1934,6 +2025,13 @@ GtkWidget *remmina_main_new(void)
 	/* Non widget objects */
 	actions = g_simple_action_group_new();
 	g_action_map_add_action_entries(G_ACTION_MAP(actions), app_actions, G_N_ELEMENTS(app_actions), remminamain->window);
+	g_action_map_add_action(G_ACTION_MAP(actions), remmina_appearance_get_action());
+	theme_menu = g_menu_new();
+	g_menu_append(theme_menu, _("Match system"), "app.appearance(0)");
+	g_menu_append(theme_menu, _("Light"), "app.appearance(1)");
+	g_menu_append(theme_menu, _("Dark"), "app.appearance(2)");
+	gtk_menu_item_set_submenu(GTK_MENU_ITEM(RM_GET_OBJECT("menuitem_theme")), gtk_menu_new_from_model(G_MENU_MODEL(theme_menu)));
+	g_object_unref(theme_menu);
 	gtk_widget_insert_action_group(GTK_WIDGET(remminamain->window), "app", G_ACTION_GROUP(actions));
 	g_action_map_add_action_entries(G_ACTION_MAP(actions), main_actions, G_N_ELEMENTS(main_actions), remminamain->window);
 	gtk_widget_insert_action_group(GTK_WIDGET(remminamain->window), "main", G_ACTION_GROUP(actions));
@@ -1941,18 +2039,31 @@ GtkWidget *remmina_main_new(void)
 	/* Accelerators */
 	accel_group = gtk_accel_group_new();
 	gtk_window_add_accel_group(remminamain->window, accel_group);
-	gtk_accel_group_connect(accel_group, GDK_KEY_Q, GDK_CONTROL_MASK, 0,
+	/* Command on macOS, Control elsewhere */
+	primary = gtk_widget_get_modifier_mask(GTK_WIDGET(remminamain->window), GDK_MODIFIER_INTENT_PRIMARY_ACCELERATOR);
+	gtk_accel_group_connect(accel_group, GDK_KEY_Q, primary, 0,
 				g_cclosure_new_swap(G_CALLBACK(remmina_main_on_action_application_quit), NULL, NULL));
 	// TODO: This crash remmina because the function doesn't receive the parameter we expect
-	gtk_accel_group_connect(accel_group, GDK_KEY_P, GDK_CONTROL_MASK, 0,
+	gtk_accel_group_connect(accel_group, GDK_KEY_P, primary, 0,
 				g_cclosure_new_swap(G_CALLBACK(remmina_main_on_accel_application_preferences), NULL, NULL));
-	gtk_accel_group_connect(accel_group, GDK_KEY_F, GDK_CONTROL_MASK, 0,
+	gtk_accel_group_connect(accel_group, GDK_KEY_F, primary, 0,
 				g_cclosure_new_swap(G_CALLBACK(remmina_main_on_accel_search_toggle), remminamain, NULL));
+	gtk_accel_group_connect(accel_group, GDK_KEY_comma, primary, 0,
+				g_cclosure_new_swap(G_CALLBACK(remmina_main_on_accel_application_preferences), NULL, NULL));
+	gtk_accel_group_connect(accel_group, GDK_KEY_N, primary, 0,
+				g_cclosure_new_swap(G_CALLBACK(remmina_main_on_accel_new), NULL, NULL));
+	gtk_accel_group_connect(accel_group, GDK_KEY_W, primary, 0,
+				g_cclosure_new_swap(G_CALLBACK(remmina_main_on_accel_close), NULL, NULL));
+	remmina_main_show_accel("menuitem_edit_preferences", GDK_KEY_comma, primary);
+	remmina_main_show_accel("menuitem_connection_quit", GDK_KEY_Q, primary);
 
 	/* Connect signals */
 	gtk_builder_connect_signals(remminamain->builder, NULL);
 	/* Initialize the window and load the preferences */
 	remmina_main_init();
+	g_signal_connect(RM_GET_OBJECT("menuitem_status_check"), "toggled", G_CALLBACK(remmina_main_on_status_toggled), NULL);
+	if (remmina_pref_get_boolean("status_check"))
+		gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(RM_GET_OBJECT("menuitem_status_check")), TRUE);
 	return GTK_WIDGET(remminamain->window);
 }
 

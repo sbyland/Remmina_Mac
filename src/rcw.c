@@ -40,7 +40,7 @@
 #ifdef GDK_WINDOWING_X11
 #include <cairo/cairo-xlib.h>
 #else
-#include <cairo/cairo.h>
+#include <cairo.h>
 #endif
 #include <gdk/gdk.h>
 #include <gdk/gdkkeysyms.h>
@@ -2644,7 +2644,7 @@ rcw_create_toolbar(RemminaConnectionWindow *cnnwin, gint mode, gboolean is_float
 		gtk_widget_set_sensitive(GTK_WIDGET(toolitem), FALSE);
 	else {
 		const gchar *protocol = remmina_file_get_string(cnnobj->remmina_file, "protocol");
-		if (g_strcmp0(protocol, "SFTP") == 0 || g_strcmp0(protocol, "SSH") == 0)
+		if (remmina_public_is_file_transfer(protocol) || g_strcmp0(protocol, "SSH") == 0)
 			gtk_widget_set_sensitive(GTK_WIDGET(toolitem), FALSE);
 	}
 
@@ -2816,7 +2816,7 @@ static void rco_update_toolbar(RemminaConnectionObject *cnnobj)
 	gtk_toggle_tool_button_set_active(GTK_TOGGLE_TOOL_BUTTON(toolitem),
 					  remmina_file_get_int(cnnobj->remmina_file, "keyboard_grab", FALSE));
 	const gchar *protocol = remmina_file_get_string(cnnobj->remmina_file, "protocol");
-	if (g_strcmp0(protocol, "SFTP") == 0 || g_strcmp0(protocol, "SSH") == 0) {
+	if (remmina_public_is_file_transfer(protocol) || g_strcmp0(protocol, "SSH") == 0) {
 		gtk_widget_set_sensitive(GTK_WIDGET(toolitem), FALSE);
 		gtk_toggle_tool_button_set_active(GTK_TOGGLE_TOOL_BUTTON(toolitem), FALSE);
 		remmina_file_set_int(cnnobj->remmina_file, "keyboard_grab", FALSE);
@@ -3667,11 +3667,15 @@ static GtkWidget *rco_create_tab_label(RemminaConnectionObject *cnnobj)
 	gtk_widget_set_name(button, "remmina-small-button");
 	gtk_widget_show(button);
 
-	widget = gtk_image_new_from_icon_name("window-close", GTK_ICON_SIZE_MENU);
+	widget = gtk_image_new_from_icon_name("window-close-symbolic", GTK_ICON_SIZE_MENU);
 	gtk_widget_show(widget);
 	gtk_container_add(GTK_CONTAINER(button), widget);
 
 	gtk_box_pack_start(GTK_BOX(hbox), button, FALSE, FALSE, 0);
+#ifdef WITH_MACOS_BUNDLE
+	/* Tabs close from the left on macOS, like windows do */
+	gtk_box_reorder_child(GTK_BOX(hbox), button, 0);
+#endif
 
 	g_signal_connect(G_OBJECT(button), "clicked", G_CALLBACK(rco_on_close_button_clicked), cnnobj);
 
@@ -3890,14 +3894,12 @@ static RemminaConnectionWindow *rcw_create_scrolled(gint width, gint height, gbo
 	GtkWidget *grid;
 	GtkWidget *toolbar;
 	GtkNotebook *notebook;
-	GtkSettings *settings = gtk_settings_get_default();
 
 	cnnwin = rcw_new(FALSE, 0);
 	gtk_widget_set_name(GTK_WIDGET(cnnwin), "remmina-connection-window-scrolled");
 	gtk_widget_realize(GTK_WIDGET(cnnwin));
 
 	gtk_window_set_default_size(GTK_WINDOW(cnnwin), width, height);
-	g_object_set(settings, "gtk-application-prefer-dark-theme", remmina_pref.dark_theme, NULL);
 
 	/* Create the toolbar */
 	toolbar = rcw_create_toolbar(cnnwin, SCROLLED_WINDOW_MODE, FALSE);
@@ -3982,10 +3984,12 @@ static void rcw_ftb_multimon_move_toolbar(RemminaConnectionWindowPriv *priv) {
 		return;
 	}
 
+#ifdef GDK_WINDOWING_WAYLAND
 	if (GDK_IS_WAYLAND_DISPLAY(d)) {
 		REMMINA_DEBUG("Multimonitor not effective in Wayland mode");
 		return;
 	}
+#endif
 
 
 	for (int i = 0 ; i < gdk_display_get_n_monitors(d) ; i++) {

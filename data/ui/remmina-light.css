@@ -1,0 +1,17 @@
+/* Light palette, used by remmina.css */
+@define-color rm_window #f5f5f7;
+@define-color rm_header #ececef;
+@define-color rm_sidebar #ebebee;
+@define-color rm_view #ffffff;
+@define-color rm_control #ffffff;
+@define-color rm_control_hover #f0f0f3;
+@define-color rm_control_active #dcdce1;
+@define-color rm_text #1d1d1f;
+@define-color rm_text_dim #6b6b70;
+@define-color rm_border #d2d2d7;
+@define-color rm_separator #e3e3e7;
+@define-color rm_hover alpha(black, 0.05);
+@define-color rm_accent #0066d6;
+@define-color rm_accent_text #ffffff;
+@define-color rm_link #0066cc;
+@define-color rm_danger #d70015;

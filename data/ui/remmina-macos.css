@@ -1,0 +1,23 @@
+/* Window controls drawn like the native ones, in the upper left corner */
+decoration { border-radius: 10px; }
+.solid-csd decoration { background: @rm_header; border: none; box-shadow: none; }
+headerbar.titlebar { border-radius: 10px 10px 0 0; }
+.maximized headerbar.titlebar, .fullscreen headerbar.titlebar { border-radius: 0; }
+
+headerbar button.titlebutton {
+  min-width: 12px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0 1px;
+  border: 1px solid alpha(black, 0.12);
+  border-radius: 99px;
+  color: transparent;
+  -gtk-icon-transform: scale(0.6);
+}
+headerbar button.titlebutton.close { background: #ff5f57; }
+headerbar button.titlebutton.minimize { background: #febc2e; }
+headerbar button.titlebutton.maximize { background: #28c840; }
+headerbar button.titlebutton:hover { color: alpha(black, 0.65); }
+headerbar button.titlebutton:active { border-color: alpha(black, 0.4); }
+headerbar button.titlebutton:backdrop:not(:hover) { background: @rm_control_active; }
+headerbar separator.titlebutton { background: none; margin: 0 2px; }

@@ -729,3 +729,11 @@ gboolean remmina_gtk_check_version(guint major, guint minor, guint micro)
 		return FALSE;
 	}
 }
+
+gboolean remmina_public_is_file_transfer(const gchar *protocol)
+{
+	TRACE_CALL(__func__);
+	static const gchar *const protocols[] = { "SFTP", "SCP", "FTP", "FTPES", "FTPS", NULL };
+
+	return protocol && g_strv_contains(protocols, protocol);
+}
